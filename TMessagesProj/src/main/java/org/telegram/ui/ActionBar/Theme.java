@@ -8758,6 +8758,13 @@ public class Theme {
     }
 
     public static int getCurrentColor(int key) {
+        final SparseIntArray noxPalette = NoxIosPalette.table(currentTheme);
+        if (noxPalette != null) {
+            final int index = noxPalette.indexOfKey(key);
+            if (index >= 0) {
+                return noxPalette.valueAt(index);
+            }
+        }
         return currentColors.get(key);
     }
 
@@ -8770,6 +8777,14 @@ public class Theme {
     }
 
     public static int getColor(int key, boolean[] isDefault, boolean ignoreAnimation) {
+        // Noxgram: the iOS palette over the built-in themes
+        final SparseIntArray noxPalette = NoxIosPalette.table(currentTheme);
+        if (noxPalette != null) {
+            final int index = noxPalette.indexOfKey(key);
+            if (index >= 0) {
+                return noxPalette.valueAt(index);
+            }
+        }
         if (SharedConfig.compactMode) {
             // compact mode swaps some message colors for its own keys, see getCompactColor
             final Integer compactColor = getCompactColor(key, null);

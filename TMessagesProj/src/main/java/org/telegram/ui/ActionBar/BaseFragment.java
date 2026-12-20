@@ -311,6 +311,11 @@ public abstract class BaseFragment {
             }
             BaseFragmentSimpleGlass.setListViewParams(listViewForSimpleGlass, getSimpleGlassTopInset(), mSystemInsets.bottom, ActionBar.getCurrentActionBarHeight(), 0);
 
+            // Noxgram: iOS Large Title on the simple list screens
+            if (listViewForGlass != null && header != null && useLargeTitle()) {
+                noxLargeTitle = org.telegram.ui.Components.NoxLargeTitle.attach(listViewForGlass, header, resourceProvider);
+            }
+
             if (drawEdgeNavigationBar()) {
                 navigationBarFadeView = new View(context);
                 navigationBarFadeView.setBackground(simpleGlass.createNavigationBarFadeDrawable(navigationBarFadeView));
@@ -326,6 +331,13 @@ public abstract class BaseFragment {
 
     protected boolean useFadeDrawableForActionBar() {
         return true;
+    }
+
+    private org.telegram.ui.Components.NoxLargeTitle noxLargeTitle;
+
+    /** Noxgram: whether this list screen shows an iOS Large Title that collapses into the header on scroll. */
+    protected boolean useLargeTitle() {
+        return !inPreviewMode && !inBubbleMode;
     }
 
     @CallSuper

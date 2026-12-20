@@ -382,11 +382,14 @@ public class Switch extends View implements Theme.Colorable {
             return;
         }
 
-        int width = AndroidUtilities.dp(31);
-        int thumb = AndroidUtilities.dp(20);
+        // Noxgram: iOS switch geometry, a pill track with the thumb inside it
+        final float trackHeight = Math.min(AndroidUtilities.dpf2(20), getMeasuredHeight());
+        final float trackWidth = Math.min(trackHeight * 1.8f, getMeasuredWidth());
+        final float thumbRadius = trackHeight / 2f - AndroidUtilities.dpf2(1.5f);
+        int width = (int) trackWidth;
         int x = (getMeasuredWidth() - width) / 2;
-        float y = (getMeasuredHeight() - AndroidUtilities.dpf2(14)) / 2;
-        int tx = x + AndroidUtilities.dp(7) + (int) (AndroidUtilities.dp(17) * progress);
+        float y = (getMeasuredHeight() - trackHeight) / 2;
+        int tx = (int) (x + trackHeight / 2f + (trackWidth - trackHeight) * progress);
         int ty = getMeasuredHeight() / 2;
 
 
@@ -450,9 +453,8 @@ public class Switch extends View implements Theme.Colorable {
             paint.setColor(color);
             paint2.setColor(color);
 
-            rectF.set(x, y, x + width, y + AndroidUtilities.dpf2(14));
-            canvasToDraw.drawRoundRect(rectF, AndroidUtilities.dpf2(7), AndroidUtilities.dpf2(7), paint);
-            canvasToDraw.drawCircle(tx, ty, AndroidUtilities.dpf2(10), paint);
+            rectF.set(x, y, x + width, y + trackHeight);
+            canvasToDraw.drawRoundRect(rectF, trackHeight / 2f, trackHeight / 2f, paint);
 
             if (a == 0 && rippleDrawable != null) {
                 rippleDrawable.setBounds(tx - AndroidUtilities.dp(18), ty - AndroidUtilities.dp(18), tx + AndroidUtilities.dp(18), ty + AndroidUtilities.dp(18));
@@ -482,8 +484,9 @@ public class Switch extends View implements Theme.Colorable {
                 colorProgress = progress;
             }
 
-            color1 = Theme.getColor(thumbColorKey, resourcesProvider);
-            color2 = processColor(Theme.getColor(thumbCheckedColorKey, resourcesProvider));
+            // Noxgram: the iOS thumb is white in both themes
+            color1 = thumbColorKey == Theme.key_windowBackgroundWhite ? 0xFFFFFFFF : Theme.getColor(thumbColorKey, resourcesProvider);
+            color2 = thumbCheckedColorKey == Theme.key_windowBackgroundWhite ? 0xFFFFFFFF : processColor(Theme.getColor(thumbCheckedColorKey, resourcesProvider));
             r1 = Color.red(color1);
             r2 = Color.red(color2);
             g1 = Color.green(color1);
@@ -499,7 +502,11 @@ public class Switch extends View implements Theme.Colorable {
             alpha = (int) (a1 + (a2 - a1) * colorProgress);
             paint.setColor(((alpha & 0xff) << 24) | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (blue & 0xff));
 
-            canvasToDraw.drawCircle(tx, ty, AndroidUtilities.dp(8), paint);
+            final int thumbColor = paint.getColor();
+            paint.setColor(Color.argb((int) (0x26 * Color.alpha(thumbColor) / 255f), 0, 0, 0));
+            canvasToDraw.drawCircle(tx, ty + AndroidUtilities.dpf2(0.5f), thumbRadius + AndroidUtilities.dpf2(0.5f), paint);
+            paint.setColor(thumbColor);
+            canvasToDraw.drawCircle(tx, ty, thumbRadius, paint);
 
             if (a == 0) {
                 if (iconDrawable != null) {

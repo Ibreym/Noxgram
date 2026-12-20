@@ -79,6 +79,11 @@ import java.util.List;
 
 public class ChatCustomReactionsEditActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
 
+    @Override
+    protected boolean useLargeTitle() {
+        return false; // Noxgram: this screen has its own header
+    }
+
     public final static int SELECT_TYPE_NONE = 2,
             SELECT_TYPE_SOME = 1,
             SELECT_TYPE_ALL = 0;

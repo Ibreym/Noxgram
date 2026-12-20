@@ -95,7 +95,7 @@ public class BlurredBackgroundDrawableViewFactory {
     }
 
 
-    private boolean isLiquidGlassEffectAllowed;
+    private boolean isLiquidGlassEffectAllowed = true; // Noxgram: Liquid Glass wherever a glass is drawn
 
     public void setLiquidGlassEffectAllowed(boolean liquidGlassEffectAllowed) {
         isLiquidGlassEffectAllowed = liquidGlassEffectAllowed;

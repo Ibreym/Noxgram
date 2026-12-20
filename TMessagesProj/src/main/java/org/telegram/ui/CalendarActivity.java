@@ -78,6 +78,11 @@ import java.util.Calendar;
 
 public class CalendarActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
 
+    @Override
+    protected boolean useLargeTitle() {
+        return false; // Noxgram: this screen has its own header
+    }
+
     public final static int TYPE_CHAT_ACTIVITY = 0;
     public final static int TYPE_MEDIA_CALENDAR = 1;
     public final static int TYPE_PROFILE_STORIES = 2;

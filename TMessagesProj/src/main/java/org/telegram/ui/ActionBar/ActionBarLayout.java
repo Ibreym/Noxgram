@@ -1069,6 +1069,12 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         innerTranslationX = value;
         invalidate();
 
+        // Noxgram: iOS parallax of the screen below while swiping back
+        if (!newBackTransitions() && !inPreviewMode && !transitionAnimationPreviewMode && fragmentsStack.size() >= 2 && containerView.getMeasuredWidth() > 0) {
+            final float w = containerView.getMeasuredWidth();
+            containerViewBack.setTranslationX(value > 0 && value < w ? -(w - value) / 3f : 0);
+        }
+
         if (fragmentsStack.size() >= 2 && containerView.getMeasuredWidth() > 0) {
             float progress;
             if (newBackTransitions()) {
@@ -1285,7 +1291,18 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         if ((inPreviewMode || transitionAnimationPreviewMode) && child == containerView) {
             drawPreviewDrawables(canvas, containerView);
         }
+        if (child == noxShadowView && noxScrimProgress > 0 && layerShadowDrawable != null) {
+            final int left = (int) (child.getLeft() + child.getTranslationX());
+            layerShadowDrawable.setBounds(left - layerShadowDrawable.getIntrinsicWidth(), child.getTop(), left, child.getBottom());
+            layerShadowDrawable.setAlpha((int) (255 * Math.min(1f, noxScrimProgress * 2f)));
+            layerShadowDrawable.draw(canvas);
+        }
         final boolean result = super.drawChild(canvas, child, drawingTime);
+        if (child == noxScrimView && noxScrimProgress > 0 && scrimPaint != null) {
+            scrimPaint.setColor(Color.argb((int) (0x2E * noxScrimProgress), 0x00, 0x00, 0x00));
+            final float left = child.getLeft() + child.getTranslationX();
+            canvas.drawRect(left, child.getTop(), left + child.getWidth(), child.getBottom(), scrimPaint);
+        }
         canvas.restoreToCount(restoreCount);
 
         if (translationX != 0 || overrideWidthOffset != -1) {
@@ -1840,6 +1857,11 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         containerViewBack.setAlpha(1.0f);
         containerViewBack.setScaleX(1.0f);
         containerViewBack.setScaleY(1.0f);
+        if (!startedTracking) {
+            containerView.setTranslationX(0);
+            containerViewBack.setTranslationX(0);
+        }
+        setNoxTransitionScrim(null, null, 0);
     }
 
     public BaseFragment getLastFragment() {
@@ -1922,6 +1944,26 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         containerViewBack.setVisibility(View.INVISIBLE);
     }
 
+    // Noxgram: iOS-like navigation transitions
+    private static final float NOX_PUSH_DURATION = 380.0f;
+    private static final float NOX_POP_DURATION = 330.0f;
+    private static final CubicBezierInterpolator NOX_IOS_CURVE = new CubicBezierInterpolator(0.32, 0.72, 0.0, 1.0);
+    private View noxScrimView;
+    private View noxShadowView;
+    private float noxScrimProgress;
+
+    private float getNoxTransitionWidth() {
+        final int w = containerView.getMeasuredWidth() > 0 ? containerView.getMeasuredWidth() : getMeasuredWidth();
+        return w > 0 ? w : AndroidUtilities.displaySize.x;
+    }
+
+    private void setNoxTransitionScrim(View under, View over, float progress) {
+        noxScrimView = under;
+        noxShadowView = over;
+        noxScrimProgress = progress;
+        invalidate();
+    }
+
     private void startLayoutAnimation(final boolean open, final boolean first, final boolean preview) {
         if (first) {
             animationProgress = 0.0f;
@@ -1945,7 +1987,8 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                     dt = 18;
                 }
                 lastFrameTime = newTime;
-                float duration = preview && open ? 190.0f : 150.0f;
+                // Noxgram: iOS push/pop durations
+                float duration = preview ? (open ? 190.0f : 150.0f) : (open ? NOX_PUSH_DURATION : NOX_POP_DURATION);
                 animationProgress += dt / duration;
                 if (animationProgress > 1.0f) {
                     animationProgress = 1.0f;
@@ -1988,7 +2031,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                         interpolated = CubicBezierInterpolator.EASE_OUT_QUINT.getInterpolation(animationProgress);
                     }
                 } else {
-                    interpolated = decelerateInterpolator.getInterpolation(animationProgress);
+                    interpolated = NOX_IOS_CURVE.getInterpolation(animationProgress);
                 }
                 if (open) {
                     float clampedInterpolated = MathUtils.clamp(interpolated, 0, 1);
@@ -2007,7 +2050,16 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                         containerView.invalidate();
                         invalidate();
                     } else {
-                        containerView.setTranslationX(dp(48) * (1.0f - interpolated));
+                        // Noxgram: the new screen slides in from the right, the old one moves a third to the left
+                        final float w = getNoxTransitionWidth();
+                        containerView.setAlpha(1f);
+                        containerView.setTranslationX(w * (1.0f - interpolated));
+                        containerViewBack.setTranslationX(-w / 3f * interpolated);
+                        setNoxTransitionScrim(containerViewBack, containerView, interpolated);
+                        if (animationProgress >= 1f) {
+                            containerViewBack.setTranslationX(0);
+                            setNoxTransitionScrim(null, null, 0);
+                        }
                     }
                 } else {
                     float clampedReverseInterpolated = MathUtils.clamp(1f - interpolated, 0, 1);
@@ -2022,7 +2074,16 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                         containerView.invalidate();
                         invalidate();
                     } else {
-                        containerViewBack.setTranslationX(dp(48) * interpolated);
+                        // Noxgram: the closing screen slides out to the right, the one below comes back from the left
+                        final float w = getNoxTransitionWidth();
+                        containerViewBack.setAlpha(animationProgress >= 1f ? 0f : 1f);
+                        containerViewBack.setTranslationX(w * interpolated);
+                        containerView.setTranslationX(-w / 3f * (1.0f - interpolated));
+                        setNoxTransitionScrim(containerView, containerViewBack, 1.0f - interpolated);
+                        if (animationProgress >= 1f) {
+                            containerView.setTranslationX(0);
+                            setNoxTransitionScrim(null, null, 0);
+                        }
                     }
                 }
                 if (animationProgress < 1) {

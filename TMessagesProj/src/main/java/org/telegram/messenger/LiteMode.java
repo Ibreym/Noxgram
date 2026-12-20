@@ -60,7 +60,9 @@ public class LiteMode {
         FLAG_ANIMATED_EMOJI_REACTIONS_PREMIUM |
         FLAG_AUTOPLAY_GIFS |
         FLAG_CHAT_THANOS |
-        FLAG_PARTICLES
+        FLAG_PARTICLES |
+        FLAG_CHAT_BLUR |
+        FLAG_LIQUID_GLASS // Noxgram: glass by default
     ); // 198684
     public static int PRESET_MEDIUM = (
         FLAGS_ANIMATED_STICKERS |
@@ -72,7 +74,9 @@ public class LiteMode {
         FLAG_AUTOPLAY_VIDEOS |
         FLAG_AUTOPLAY_GIFS |
         FLAG_CHAT_THANOS |
-        FLAG_PARTICLES
+        FLAG_PARTICLES |
+        FLAG_CHAT_BLUR |
+        FLAG_LIQUID_GLASS // Noxgram: glass by default
     ); // 204383
     public static int PRESET_HIGH = (
         FLAGS_ANIMATED_STICKERS |
@@ -86,7 +90,9 @@ public class LiteMode {
         FLAG_CALLS_ANIMATIONS |
         FLAG_AUTOPLAY_VIDEOS |
         FLAG_AUTOPLAY_GIFS |
-        FLAG_PARTICLES
+        FLAG_PARTICLES |
+        FLAG_CHAT_BLUR |
+        FLAG_LIQUID_GLASS // Noxgram: glass by default
     ); // 262143
     public static int PRESET_POWER_SAVER = 0;
 
@@ -248,6 +254,10 @@ public class LiteMode {
                     PRESET_LOW = (int) ((TLRPC.TL_jsonNumber) array.get(0)).value;
                     PRESET_MEDIUM = (int) ((TLRPC.TL_jsonNumber) array.get(1)).value;
                     PRESET_HIGH = (int) ((TLRPC.TL_jsonNumber) array.get(2)).value;
+                    // Noxgram: glass stays on whatever the server preset says
+                    PRESET_LOW |= FLAG_CHAT_BLUR | FLAG_LIQUID_GLASS;
+                    PRESET_MEDIUM |= FLAG_CHAT_BLUR | FLAG_LIQUID_GLASS;
+                    PRESET_HIGH |= FLAG_CHAT_BLUR | FLAG_LIQUID_GLASS;
                 } catch (Exception e) {
                     FileLog.e(e);
                 }
@@ -276,10 +286,14 @@ public class LiteMode {
         }
 
         final SharedPreferences preferences = MessagesController.getGlobalMainSettings();
-        if (!preferences.contains("lite_mode6")) {
+        // Noxgram: lite_mode7 turns blur and Liquid Glass on once for existing installs
+        if (!preferences.contains("lite_mode7") && preferences.contains("lite_mode6")) {
+            final int migrated = preferences.getInt("lite_mode6", defaultValue) | FLAG_CHAT_BLUR | FLAG_LIQUID_GLASS;
+            preferences.edit().putInt("lite_mode7", migrated).apply();
+        }
+        if (!preferences.contains("lite_mode7") && !preferences.contains("lite_mode6")) {
             if (preferences.contains("lite_mode5")) {
                 defaultValue = preferences.getInt("lite_mode5", defaultValue);
-                defaultValue &=~ FLAG_LIQUID_GLASS;
                 preferences.edit().putInt("lite_mode6", defaultValue).apply();
             } else if (preferences.contains("lite_mode4")) {
                 defaultValue = preferences.getInt("lite_mode4", defaultValue);
@@ -343,7 +357,10 @@ public class LiteMode {
         }
 
         int prevValue = value;
-        value = preferences.getInt("lite_mode6", defaultValue);
+        if (!preferences.contains("lite_mode7")) {
+            defaultValue |= FLAG_CHAT_BLUR | FLAG_LIQUID_GLASS;
+        }
+        value = preferences.getInt("lite_mode7", defaultValue);
         if (loaded) {
             onFlagsUpdate(prevValue, value);
         }
@@ -352,7 +369,7 @@ public class LiteMode {
     }
 
     public static void savePreference() {
-        MessagesController.getGlobalMainSettings().edit().putInt("lite_mode6", value).putInt("lite_mode_battery_level", powerSaverLevel).apply();
+        MessagesController.getGlobalMainSettings().edit().putInt("lite_mode7", value).putInt("lite_mode_battery_level", powerSaverLevel).apply();
     }
 
     public static int getPowerSaverLevel() {

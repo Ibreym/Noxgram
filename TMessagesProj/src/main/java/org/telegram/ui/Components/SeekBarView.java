@@ -93,7 +93,7 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
     private float transitionProgress = 1f;
     private int transitionThumbX;
     private int separatorsCount;
-    private int lineWidthDp = 3;
+    private int lineWidthDp = 4; // Noxgram: iOS slider track
 
     private boolean twoSided;
     private final Theme.ResourcesProvider resourcesProvider;
@@ -535,15 +535,17 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
             }
         }
 
+        // Noxgram: iOS slider thumb, a white disc with a soft shadow
+        final float iosScale = currentRadius / (float) AndroidUtilities.dp(6);
         if (transitionProgress < 1f) {
             final float oldCircleProgress = 1f - Easings.easeInQuad.getInterpolation(Math.min(1f, transitionProgress * 3f));
             final float newCircleProgress = Easings.easeOutQuad.getInterpolation(transitionProgress);
             if (oldCircleProgress > 0f) {
-                canvas.drawCircle(transitionThumbX + selectorWidth / 2, y + thumbSize / 2, currentRadius * oldCircleProgress, outerPaint1);
+                drawIosThumb(canvas, transitionThumbX + selectorWidth / 2f, y + thumbSize / 2f, oldCircleProgress * iosScale);
             }
-            canvas.drawCircle(thumbX + selectorWidth / 2, y + thumbSize / 2, currentRadius * newCircleProgress, outerPaint1);
+            drawIosThumb(canvas, thumbX + selectorWidth / 2f, y + thumbSize / 2f, newCircleProgress * iosScale);
         } else {
-            canvas.drawCircle(thumbX + selectorWidth / 2, y + thumbSize / 2, currentRadius, outerPaint1);
+            drawIosThumb(canvas, thumbX + selectorWidth / 2f, y + thumbSize / 2f, iosScale);
         }
 
         drawTimestampLabel(canvas);
@@ -551,6 +553,28 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         if (needInvalidate) {
             postInvalidateOnAnimation();
         }
+    }
+
+    private Paint iosThumbPaint;
+
+    private void drawIosThumb(Canvas canvas, float cx, float cy, float scale) {
+        if (scale <= 0f) {
+            return;
+        }
+        if (iosThumbPaint == null) {
+            iosThumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        }
+        final float radius = Math.min(AndroidUtilities.dpf2(12), Math.min(getMeasuredHeight(), selectorWidth) / 2f - AndroidUtilities.dpf2(1)) * Math.min(1.08f, scale);
+        final int alpha = outerPaint1.getAlpha();
+        iosThumbPaint.setColor(0x1F000000);
+        iosThumbPaint.setAlpha((int) (0x1F * alpha / 255f));
+        canvas.drawCircle(cx, cy + AndroidUtilities.dpf2(1), radius + AndroidUtilities.dpf2(0.5f), iosThumbPaint);
+        iosThumbPaint.setColor(0x0F000000);
+        iosThumbPaint.setAlpha((int) (0x0F * alpha / 255f));
+        canvas.drawCircle(cx, cy, radius + AndroidUtilities.dpf2(0.5f), iosThumbPaint);
+        iosThumbPaint.setColor(0xFFFFFFFF);
+        iosThumbPaint.setAlpha(alpha);
+        canvas.drawCircle(cx, cy, radius, iosThumbPaint);
     }
 
     private ArrayList<Pair<Float, CharSequence>> timestamps;

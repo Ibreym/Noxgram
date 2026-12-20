@@ -1421,7 +1421,7 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
                     page.setClipChildren(false);
                     page.setClipToPadding(false);
                     page.listView.setClipToPadding(false);
-                    page.listView.setSections(dp(12), dp(16), false);
+                    page.listView.setSections(dp(16), dp(12), false);
                     page.listView.adapter.setApplyBackground(false);
                     page.listView.setCaptureSectionsDecoratorAllowed(true);
                     page.listView.setOverScrollMode(View.OVER_SCROLL_ALWAYS);

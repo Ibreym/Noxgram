@@ -112,6 +112,11 @@ import java.util.HashSet;
 
 public class ChannelColorActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
 
+    @Override
+    protected boolean useLargeTitle() {
+        return false; // Noxgram: this screen has its own header
+    }
+
     public final long dialogId;
     public int currentLevel;
     public TL_stories.TL_premium_boostsStatus boostsStatus;

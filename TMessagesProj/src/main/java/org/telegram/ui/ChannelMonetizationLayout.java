@@ -2016,7 +2016,7 @@ public class ChannelMonetizationLayout extends SiblingRecyclerPagerLayout implem
                 setClipChildren(false);
                 setClipToPadding(false);
                 listView.setClipToPadding(false);
-                listView.setSections(dp(12), dp(16), false);
+                listView.setSections(dp(16), dp(12), false);
                 listView.adapter.setApplyBackground(false);
                 listView.setCaptureSectionsDecoratorAllowed(true);
                 listView.setOverScrollMode(View.OVER_SCROLL_ALWAYS);

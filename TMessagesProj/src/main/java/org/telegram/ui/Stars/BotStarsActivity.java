@@ -533,7 +533,7 @@ public class BotStarsActivity extends BaseFragment implements NotificationCenter
                     loadMore();
                 }
             }, null, resourceProvider);
-            recycler.setSections(dp(12), dp(16), false);
+            recycler.setSections(dp(16), dp(12), false);
             recycler.adapter.setApplyBackground(false);
             recycler.setCaptureSectionsDecoratorAllowed(true);
             recycler.setClipToPadding(false);
