@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="AppName">Telegram</string>
-    <string name="AppNameBeta">Telegram Beta</string>
+    <string name="AppName">Noxgram</string>
+    <string name="AppNameBeta">Noxgram Beta</string>
+    <string name="NoxgramAbout">About Noxgram</string>
+    <string name="NoxgramBasedOn">Noxgram is based on Telegram for Android (GPL-2.0)</string>
+    <string name="NoxgramSourceCode">Source code</string>
+    <string name="NoxgramSourceUrl" translatable="false">https://github.com/ibreym/noxgram</string>
     <string name="LanguageName">English</string>
     <string name="English">English</string>
     <string name="LanguageNameInEnglish">English</string>
@@ -2639,7 +2643,7 @@
     <string name="DirectShareInfo">Show recent chats in Android share menu</string>
     <string name="Emoji">Emoji</string>
     <string name="LargeEmoji">Large Emoji</string>
-    <string name="TelegramVersion">Telegram for Android %1$s</string>
+    <string name="TelegramVersion">Noxgram %1$s</string>
     <string name="DebugMenu">Debug Menu</string>
     <string name="DebugMenuLongPress">Long press again for debug menu</string>
     <string name="DebugSendLogs">Send Logs</string>

@@ -1,0 +1,166 @@
+name: Build Noxgram
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - 'claude/**'
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NDK_VERSION: 27.2.12479018
+  CMAKE_VERSION: 3.22.1
+  # ABIs packed into the APK sent to Telegram (bots can upload at most 50 MB).
+  NOX_ABIS: arm64-v8a
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/node_modules /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL || true
+          sudo docker image prune --all --force || true
+          df -h /
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check secrets
+        env:
+          APP_ID: ${{ secrets.APP_ID }}
+          APP_HASH: ${{ secrets.APP_HASH }}
+        run: |
+          if [ -z "$APP_ID" ] || [ -z "$APP_HASH" ]; then
+            echo "::error::Secrets APP_ID and APP_HASH must be set in Settings → Secrets and variables → Actions"
+            exit 1
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle (with cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Cache NDK and CMake
+        id: ndk-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/ndk/${{ env.NDK_VERSION }}
+            ${{ env.ANDROID_HOME }}/cmake/${{ env.CMAKE_VERSION }}
+          key: android-ndk-${{ env.NDK_VERSION }}-cmake-${{ env.CMAKE_VERSION }}
+
+      - name: Install NDK, CMake and SDK packages
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" --install "ndk;$NDK_VERSION" "cmake;$CMAKE_VERSION" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+          ls "$ANDROID_HOME/ndk"
+
+      - name: Install ccache
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ccache
+          ccache --set-config=max_size=4G
+          ccache --set-config=compression=true
+          ccache --set-config=sloppiness=file_macro,time_macros,include_file_mtime,include_file_ctime
+          echo "CCACHE_DIR=$HOME/.ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: ccache-${{ env.NDK_VERSION }}-${{ env.NOX_ABIS }}-${{ github.sha }}
+          restore-keys: |
+            ccache-${{ env.NDK_VERSION }}-${{ env.NOX_ABIS }}-
+
+      - name: Build APK
+        env:
+          APP_ID: ${{ secrets.APP_ID }}
+          APP_HASH: ${{ secrets.APP_HASH }}
+          NOX_CCACHE: '1'
+        run: |
+          set -o pipefail
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          ./gradlew :TMessagesProj_App:assembleAfatRelease \
+            -PnoxAbis="$NOX_ABIS" \
+            -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g" \
+            --stacktrace 2>&1 | tee build.log
+          ccache --show-stats || true
+
+      - name: Report build error
+        if: failure()
+        run: |
+          if [ -f build.log ]; then
+            # Surface the end of the log and the error lines as annotations (readable via the checks API).
+            ERRORS=$(grep -n -E "error:|FAILED|What went wrong|Exception|e: " build.log | head -n 80 || true)
+            TAIL=$(tail -n 120 build.log)
+            printf '::error title=Build errors::%s\n' "$(printf '%s' "$ERRORS" | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')"
+            printf '::error title=Build log tail::%s\n' "$(printf '%s' "$TAIL" | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')"
+          fi
+
+      - name: Locate APK
+        id: apk
+        run: |
+          APK=$(find TMessagesProj_App/build/outputs/apk -name '*.apk' | head -n 1)
+          if [ -z "$APK" ]; then echo "::error::APK not found"; exit 1; fi
+          VERSION=$(grep '^APP_VERSION_NAME=' gradle.properties | cut -d= -f2)
+          OUT="Noxgram-${VERSION}-${GITHUB_SHA::7}-${NOX_ABIS//,/_}.apk"
+          cp "$APK" "$OUT"
+          echo "path=$OUT" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          ls -l "$OUT"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.path }}
+          path: ${{ steps.apk.outputs.path }}
+          retention-days: 14
+
+      - name: Send APK to Telegram
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+          APK: ${{ steps.apk.outputs.path }}
+          VERSION: ${{ steps.apk.outputs.version }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          if [ -z "$TG_TOKEN" ] || [ -z "$TG_CHAT" ]; then
+            echo "::warning::TG_TOKEN / TG_CHAT are not set, skipping Telegram upload"
+            exit 0
+          fi
+          RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          CAPTION=$(printf 'Noxgram %s (%s)\nBranch: %s\nCommit: %s\n%s' "$VERSION" "$NOX_ABIS" "$GITHUB_REF_NAME" "${GITHUB_SHA::7}" "$(printf '%s' "$COMMIT_MSG" | head -n 1 | cut -c1-200)")
+          SIZE=$(stat -c %s "$APK")
+          if [ "$SIZE" -gt 52428800 ]; then
+            echo "::warning::APK is larger than 50 MB, sending a link instead"
+            curl -sS --fail-with-body -o /dev/null "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
+              --form-string "chat_id=$TG_CHAT" \
+              --form-string "text=$(printf '%s\n\nAPK > 50 MB, download it from the run artifacts:\n%s' "$CAPTION" "$RUN_URL")"
+            exit 0
+          fi
+          for i in 1 2 3; do
+            if curl -sS --fail-with-body -o tg_response.json "https://api.telegram.org/bot${TG_TOKEN}/sendDocument" \
+                --form-string "chat_id=$TG_CHAT" \
+                --form-string "caption=$CAPTION" \
+                -F "document=@$APK"; then
+              echo "Sent to Telegram"
+              exit 0
+            fi
+            echo "Telegram upload failed (attempt $i):"; cat tg_response.json || true; echo
+            sleep $((i * 10))
+          done
+          exit 1

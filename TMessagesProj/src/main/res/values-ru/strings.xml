@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="AppName">Telegram</string>
-    <string name="AppNameBeta">Telegram Beta</string>
+    <string name="AppName">Noxgram</string>
+    <string name="AppNameBeta">Noxgram Beta</string>
+    <string name="NoxgramAbout">О приложении Noxgram</string>
+    <string name="NoxgramBasedOn">Noxgram основан на Telegram для Android (GPL-2.0)</string>
+    <string name="NoxgramSourceCode">Исходный код</string>
     <string name="LanguageName">Русский</string>
     <string name="English">Английский</string>
     <string name="LanguageNameInEnglish">Russian</string>

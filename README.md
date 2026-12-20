@@ -1,3 +1,13 @@
+# Noxgram
+
+Noxgram is based on [Telegram for Android](https://github.com/DrKLO/Telegram) (GPL-2.0).
+Source code: https://github.com/ibreym/noxgram
+
+CI (`.github/workflows/build.yml`) builds a release APK on every push and sends it to Telegram.
+Required repository secrets: `APP_ID`, `APP_HASH` (from https://my.telegram.org), `TG_TOKEN`, `TG_CHAT`.
+
+---
+
 ## Telegram messenger for Android
 
 [Telegram](https://telegram.org) is a messaging app with a focus on speed and security. It’s superfast, simple and free.

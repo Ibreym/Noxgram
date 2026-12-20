@@ -839,6 +839,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         items.add(SettingCell.Factory.of(18, IconBackgroundColors.BLUE_LIGHT.top, IconBackgroundColors.BLUE_LIGHT.bottom, R.drawable.settings_faq, getString(R.string.TelegramFAQ)));
         items.add(SettingCell.Factory.of(23, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_features, getString(R.string.TelegramFeatures)));
         items.add(SettingCell.Factory.of(19, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_policy, getString(R.string.PrivacyPolicy)));
+        items.add(SettingCell.Factory.of(30, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_faq, getString(R.string.NoxgramAbout)));
 
         if (BuildVars.LOGS_ENABLED || BuildVars.DEBUG_PRIVATE_VERSION) {
             items.add(UItem.asShadow(null));
@@ -972,6 +973,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 break;
             case 22:
                 FileLog.cleanupLogs();
+                break;
+            case 30:
+                showNoxgramAbout();
                 break;
             case 23: {
                 if (MessagesController.getInstance(currentAccount).isFrozen()) {
@@ -1785,6 +1789,20 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     private interface ChoiceHandler {
         void onChoice(int index);
+    }
+
+    private void showNoxgramAbout() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final String sourceUrl = getString(R.string.NoxgramSourceUrl);
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(getString(R.string.NoxgramAbout));
+        String version = getVersionName();
+        builder.setMessage((version != null ? version + "\n\n" : "") + getString(R.string.NoxgramBasedOn) + "\n\n" + sourceUrl);
+        builder.setPositiveButton(getString(R.string.NoxgramSourceCode), (dialog, which) -> Browser.openUrl(getParentActivity(), sourceUrl));
+        builder.setNegativeButton(getString(R.string.Close), null);
+        showDialog(builder.create());
     }
 
     private void showChoice(String title, CharSequence[] choices, ChoiceHandler handler) {

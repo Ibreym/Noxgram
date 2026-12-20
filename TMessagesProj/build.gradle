@@ -158,6 +158,21 @@ android {
     defaultConfig {
         minSdk 23
 
+        // Noxgram: Telegram API credentials. Taken from the APP_ID / APP_HASH environment variables
+        // (GitHub secrets in CI), or from -PAPP_ID / -PAPP_HASH, or from local.properties.
+        def noxAppId = System.getenv("APP_ID") ?: (project.findProperty("APP_ID") ?: getProps("APP_ID"))
+        def noxAppHash = System.getenv("APP_HASH") ?: (project.findProperty("APP_HASH") ?: getProps("APP_HASH"))
+        noxAppId = noxAppId ? noxAppId.toString().trim() : ""
+        noxAppHash = noxAppHash ? noxAppHash.toString().trim() : ""
+        if (!noxAppId || !noxAppHash) {
+            logger.warn("Noxgram: APP_ID / APP_HASH are not set; the app will not be able to log in.")
+        }
+        if (noxAppId && !noxAppId.isInteger()) {
+            throw new GradleException("Noxgram: APP_ID must be a number")
+        }
+        buildConfigField "int", "NOX_APP_ID", noxAppId ?: "0"
+        buildConfigField "String", "NOX_APP_HASH", "\"" + noxAppHash + "\""
+
         vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi']
 
         multiDexEnabled true
@@ -166,7 +181,18 @@ android {
             cmake {
                 version '3.22.1'
                 arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-23' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+                // Noxgram CI: compiler cache for the native build (set NOX_CCACHE=1).
+                if (System.getenv("NOX_CCACHE") == "1") {
+                    arguments '-DCMAKE_C_COMPILER_LAUNCHER=ccache', '-DCMAKE_CXX_COMPILER_LAUNCHER=ccache'
+                }
                 targets 'tmessages.49', 'twidget'
+            }
+        }
+
+        // Noxgram: -PnoxAbis=arm64-v8a,... limits the native build to these ABIs (CI uses it).
+        if (project.hasProperty("noxAbis")) {
+            ndk {
+                abiFilters.addAll(project.property("noxAbis").toString().split(",").collect { it.trim() })
             }
         }
     }
