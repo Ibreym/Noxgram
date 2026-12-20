@@ -54,6 +54,25 @@ public final class NoxIosPalette {
         dark.put(key, darkColor);
     }
 
+    private static void putDark(int key, int darkColor) {
+        dark.put(key, darkColor);
+    }
+
+    /**
+     * The chat list: white on light, pure black on dark (iOS), where the cards of the other screens stay #1C1C1E.
+     * Only for the built-in themes the palette covers, the color otherwise.
+     */
+    public static int chatListColor(int key, int color) {
+        if (key != Theme.key_windowBackgroundWhite) {
+            return color;
+        }
+        final Theme.ThemeInfo theme = Theme.getActiveTheme();
+        if (isBuiltin(theme) && theme.isDark()) {
+            return 0xFF000000;
+        }
+        return color;
+    }
+
     private static void putAll(int lightColor, int darkColor, int... keys) {
         for (int key : keys) {
             put(key, lightColor, darkColor);
@@ -76,6 +95,25 @@ public final class NoxIosPalette {
         putAll(0xFFF2F2F7, 0xFF000000, Theme.key_windowBackgroundGray, Theme.key_graySection);
         putAll(0xFFFFFFFF, 0xFF1C1C1E, Theme.key_windowBackgroundWhite);
         put(Theme.key_divider, 0xFFC6C6C8, 0xFF38383A);
+
+        // neutral surfaces: no blue tint on the dark headers, menus and the glass (iOS system materials)
+        putDark(Theme.key_actionBarDefault, 0xFF000000);
+        putDark(Theme.key_actionBarDefaultArchived, 0xFF000000);
+        putDark(Theme.key_actionBarActionModeDefault, 0xFF000000);
+        putDark(Theme.key_avatar_backgroundActionBarBlue, 0xFF1C1C1E);
+        putDark(Theme.key_chats_menuBackground, 0xFF1C1C1E);
+        put(Theme.key_actionBarDefaultSubmenuBackground, 0xFFFFFFFF, 0xFF252527);
+        put(Theme.key_actionBarDefaultSubmenuSeparator, 0xFFE5E5EA, 0xFF38383A);
+        put(Theme.key_dialogBackground, 0xFFFFFFFF, 0xFF1C1C1E);
+        put(Theme.key_dialogBackgroundGray, 0xFFF2F2F7, 0xFF000000);
+        put(Theme.key_glass_targetMainTabs, 0xFFF9F9F9, 0xFF1C1C1E);
+        put(Theme.key_glass_targetMainTopPanel, 0xFFF9F9F9, 0xFF1C1C1E);
+        put(Theme.key_chat_messagePanelBackground, 0xFFF9F9F9, 0xFF1C1C1E);
+        put(Theme.key_chat_topPanelBackground, 0xFFF9F9F9, 0xFF1C1C1E);
+        put(Theme.key_undo_background, 0xF2252527, 0xF2252527);
+        put(Theme.key_chats_menuItemText, 0xFF000000, 0xFFFFFFFF);
+        put(Theme.key_text_RedRegular, 0xFFFF3B30, 0xFFFF453A);
+        put(Theme.key_text_RedBold, 0xFFFF3B30, 0xFFFF453A);
 
         // accent
         putAll(accentL, accentD,

@@ -156,6 +156,7 @@ import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.INavigationLayout;
 import org.telegram.ui.ActionBar.MenuDrawable;
 import org.telegram.ui.ActionBar.SimpleTextView;
+import org.telegram.ui.ActionBar.NoxIosPalette;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.ActionBar.ThemeDescription;
@@ -3443,9 +3444,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 // a new drawable (also when the view is recreated after a theme switch made elsewhere): remember its tint, the
                 // theme hook only recolors when the color differs from the last one applied
                 logoDrawable.setColorFilter(lastLogoDrawableColor = getThemedColor(Theme.key_telegram_color_dialogsLogo), PorterDuff.Mode.MULTIPLY);
-                SpannableStringBuilder ssb = new SpannableStringBuilder(getString(R.string.AppName));
-                ssb.setSpan(new ImageSpan(logoDrawable), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                actionBar.setTitle(ssb, statusDrawable);
+                // Noxgram: the iOS header, a plain centered "Chats" in place of the Telegram logo
+                actionBar.setTitle(getString(R.string.Chats), statusDrawable);
+                actionBar.setCenterTitleAndGlass(true);
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
             }
             if (folderId == 0) {
@@ -14422,6 +14423,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private int lastLogoDrawableColor;
+
+    @Override
+    public int getThemedColor(int key) {
+        // Noxgram: the chat list is pure black in the dark iOS theme
+        return NoxIosPalette.chatListColor(key, super.getThemedColor(key));
+    }
     private int lastPremiumStarColor;
 
     private void updateStatusColors() {
