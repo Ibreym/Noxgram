@@ -374,7 +374,11 @@ public class ProfileActionsView extends View {
         // over the photo the buttons are the dimmed photo on every Android (see ProfileButtonsGlass): white icons there
         final float useFilledWhiteIcon = !isButtonColorLight ? 1 : MathUtils.clamp((parentExpanded - 0.75f) / 0.25f, 0, 1);
 
-        final int textColor = ColorUtils.blendARGB(Color.BLACK, Color.WHITE, useFilledWhiteIcon);
+        // Noxgram: on a profile without its own color the icons and labels take the accent (iOS), white over the photo
+        final float overPhoto = MathUtils.clamp((parentExpanded - 0.75f) / 0.25f, 0, 1);
+        final int textColor = !hasColorById
+            ? ColorUtils.blendARGB(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText), Color.WHITE, overPhoto)
+            : ColorUtils.blendARGB(Color.BLACK, Color.WHITE, useFilledWhiteIcon);
         if (lastColorFilter == null || lastColorFilterColor != textColor) {
             lastColorFilterColor = textColor;
             lastColorFilter = new PorterDuffColorFilter(textColor, PorterDuff.Mode.SRC_IN);
@@ -986,7 +990,11 @@ public class ProfileActionsView extends View {
         }
 
         public void setText(CharSequence cs) {
-            this.text = new Text(cs, 11, AndroidUtilities.bold())
+            // Noxgram: iOS labels, lower case in the regular weight
+            if (cs instanceof String) {
+                cs = ((String) cs).toLowerCase();
+            }
+            this.text = new Text(cs, 11.5f, AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_MEDIUM))
                 .multiline(3)
                 .align(Layout.Alignment.ALIGN_CENTER);
         }

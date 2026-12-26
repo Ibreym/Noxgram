@@ -4385,6 +4385,7 @@ public class ChatActivity extends BaseFragment implements
             });
             otherIcon.addView(headerItem.getIconView());
             headerItem.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
+            noxSetupIosHeader(context);
 
             if (currentUser != null && currentUser.self && chatMode != MODE_SAVED) {
                 savedChatsItem = headerItem.lazilyAddSubItem(view_as_topics, R.drawable.msg_topics, LocaleController.getString(R.string.SavedViewAsChats));
@@ -34115,7 +34116,7 @@ public class ChatActivity extends BaseFragment implements
             }
             chatListView.stopScroll();
             chatLayoutManager.setCanScrollVertically(false);
-            dimBehindView(v, true);
+            dimBehindView(v, true, true); // Noxgram: the iOS menu over a blurred chat
             hideHints(false);
             if (topUndoView != null) {
                 topUndoView.hide(true, 1);
@@ -49226,4 +49227,33 @@ public class ChatActivity extends BaseFragment implements
         keys.add(Theme.key_actionBarDefaultTitle);
         keys.add(Theme.key_actionBarDefaultIcon);
     }
+
+    /**
+     * Noxgram: the iOS chat header. The chat's avatar takes the place of the menu button on the right (a tap opens the
+     * menu as before), the pill in the middle keeps the title and the status, centered; a tap on it opens the profile.
+     */
+    private void noxSetupIosHeader(Context context) {
+        if (headerItem == null || avatarContainer == null || inPreviewMode || inBubbleMode || isInsideContainer || chatMode != 0) {
+            return;
+        }
+        if (currentUser == null && currentChat == null || currentUser != null && (currentUser.self || UserObject.isReplyUser(currentUser))) {
+            return;
+        }
+        final AvatarDrawable drawable = new AvatarDrawable();
+        final BackupImageView avatar = new BackupImageView(context);
+        avatar.setRoundRadius(dp(18));
+        if (currentUser != null) {
+            drawable.setInfo(currentAccount, currentUser);
+            avatar.setForUserOrChat(currentUser, drawable);
+        } else {
+            drawable.setInfo(currentAccount, currentChat);
+            avatar.setForUserOrChat(currentChat, drawable);
+        }
+        avatar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        headerItem.addView(avatar, LayoutHelper.createFrame(36, 36, Gravity.CENTER));
+        headerItem.getIconView().setAlpha(0f);
+        avatarContainer.allowDrawStories = false;
+        avatarContainer.setNoxIosHeader(true);
+    }
+
 }

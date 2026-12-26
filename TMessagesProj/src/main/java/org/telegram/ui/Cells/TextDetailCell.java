@@ -89,6 +89,12 @@ public class TextDetailCell extends FrameLayout implements Theme.Colorable {
         textView.setEllipsize(TextUtils.TruncateAt.END);
         textView.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         textView.setPadding(dp(6), dp(2), dp(6), dp(5));
+        // Noxgram: iOS order, the small grey label on top and the text under it
+        final boolean noxIos = !valueMultiline;
+        if (noxIos) {
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
+            addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT, horizPadding - 6, 27 - 2, horizPadding - 6, textMultiline ? 8 : 0));
+        } else
         addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT, horizPadding - 6, 8 - 2, horizPadding - 6, textMultiline ? 27 : 0));
 
         valueTextView = new LinkSpanDrawable.LinksTextView(context, resourcesProvider) {
@@ -120,7 +126,10 @@ public class TextDetailCell extends FrameLayout implements Theme.Colorable {
         valueTextView.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         valueTextView.setEllipsize(TextUtils.TruncateAt.END);
         valueTextView.setPadding(0, dp(1), 0, dp(6));
-        if (textMultiline) {
+        if (noxIos) {
+            valueTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            addView(valueTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT), horizPadding, 8, horizPadding, 0));
+        } else if (textMultiline) {
             addView(valueTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM | (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT), horizPadding, 33 - 1, horizPadding, 10 - 6));
         } else {
             addView(valueTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT, horizPadding, 33 - 1, horizPadding, 10 - 6));
@@ -155,7 +164,9 @@ public class TextDetailCell extends FrameLayout implements Theme.Colorable {
         rightValueTextView.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         rightValueTextView.setEllipsize(TextUtils.TruncateAt.END);
         rightValueTextView.setPadding(0, dp(1), 0, dp(6));
-        if (textMultiline) {
+        if (noxIos) {
+            addView(rightValueTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT), horizPadding, 8, horizPadding, 0));
+        } else if (textMultiline) {
             addView(rightValueTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM | (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT), horizPadding, 33 - 1, horizPadding, 10 - 6));
         } else {
             addView(rightValueTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT, horizPadding, 33 - 1, horizPadding, 10 - 6));
