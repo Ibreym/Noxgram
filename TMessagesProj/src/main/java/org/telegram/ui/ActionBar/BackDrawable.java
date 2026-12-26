@@ -128,13 +128,21 @@ public class BackDrawable extends Drawable {
         }
         float rotation = currentRotation;
         canvas.translate(-AndroidUtilities.dp(0.66f)/* * (rotation)*/, 0);
+        // Noxgram: an iOS chevron, no shaft, while it is the back arrow; the shaft comes back for the cross
+        final float noxShaft = alwaysClose ? 1f : rotation;
+        canvas.translate(AndroidUtilities.dp(3.2f) * (1f - noxShaft), 0);
         if (!alwaysClose) {
             canvas.rotate(currentRotation * (reverseAngle ? -225 : 135));
         } else {
             canvas.rotate(135 + currentRotation * (reverseAngle ? -180 : 180));
             rotation = 1.0f;
         }
-        canvas.drawLine(AndroidUtilities.dp(AndroidUtilities.lerp(-6.75f, -8f, rotation)), 0, AndroidUtilities.dp(8) - (paint.getStrokeWidth() / 2f) * (1f - rotation), 0, paint);
+        if (noxShaft > 0) {
+            final int noxAlpha = paint.getAlpha();
+            paint.setAlpha((int) (noxAlpha * noxShaft));
+            canvas.drawLine(AndroidUtilities.dp(AndroidUtilities.lerp(-6.75f, -8f, rotation)), 0, AndroidUtilities.dp(8) - (paint.getStrokeWidth() / 2f) * (1f - rotation), 0, paint);
+            paint.setAlpha(noxAlpha);
+        }
         float startYDiff = AndroidUtilities.dp(-0.25f);
         float endYDiff = AndroidUtilities.dp(AndroidUtilities.lerp(7f, 8f, rotation)) - (paint.getStrokeWidth() / 4f) * (1f - rotation);
         float startXDiff = AndroidUtilities.dp(AndroidUtilities.lerp(-7f - 0.25f, 0f, rotation));

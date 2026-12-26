@@ -324,6 +324,9 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
     // lifts while it moves (or follows the finger) and magnifies the icons under it, with a chromatic rim.
     private final Paint noxLensPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint noxRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private android.graphics.Shader noxRimShader;
+    private final android.graphics.Matrix noxRimMatrix = new android.graphics.Matrix();
+    private boolean noxRimShaderDark;
     private final Path noxLensPath = new Path();
     private final RectF noxLensRect = new RectF();
     private boolean noxLensInit;
@@ -346,8 +349,8 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
 
     {
         noxLensSpring.setSpring(new SpringForce(0)
-            .setStiffness(420f)
-            .setDampingRatio(0.62f));
+            .setStiffness(240f)
+            .setDampingRatio(0.84f));
         noxRimPaint.setStyle(Paint.Style.STROKE);
     }
 
@@ -390,9 +393,9 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
 
         final boolean moving = noxTouchActive || noxLensSpring.isRunning();
         final float liftTarget = moving ? 1f : 0f;
-        noxLensLift += (liftTarget - noxLensLift) * Math.min(1f, dt / (moving ? 70f : 140f));
-        final float stretchTarget = Math.min(0.45f, speed * 0.22f);
-        noxLensStretch += (stretchTarget - noxLensStretch) * Math.min(1f, dt / 50f);
+        noxLensLift += (liftTarget - noxLensLift) * Math.min(1f, dt / (moving ? 85f : 230f));
+        final float stretchTarget = Math.min(0.28f, speed * 0.14f);
+        noxLensStretch += (stretchTarget - noxLensStretch) * Math.min(1f, dt / 90f);
         if (noxLensLift < 0.002f) noxLensLift = 0;
         if (noxLensStretch < 0.002f) noxLensStretch = 0;
 
@@ -410,7 +413,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
 
         final boolean dark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
         final int restColor = dark ? 0x80000000 : 0x14000000;
-        final int liftColor = dark ? 0x14FFFFFF : 0x33FFFFFF;
+        final int liftColor = dark ? 0x0AFFFFFF : 0x22FFFFFF;
         noxLensPaint.setColor(androidx.core.graphics.ColorUtils.blendARGB(restColor, liftColor, lift));
         canvas.drawRoundRect(noxLensRect, r, r, noxLensPaint);
 
@@ -427,7 +430,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
 
         canvas.save();
         canvas.clipPath(noxLensPath);
-        final float zoom = 1f + 0.24f * lift;
+        final float zoom = 1f + 0.16f * lift;
         canvas.scale(zoom, zoom, x, cy);
         final long drawingTime = getDrawingTime();
         for (int a = 0, N = getChildCount(); a < N; a++) {
@@ -438,26 +441,35 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         }
         canvas.restore();
 
-        // the rim: a light edge on top, a chromatic fringe while it rolls
-        final float sw = dp(1.2f);
+        // the rim, as the iOS lens: a thin specular edge, bright on top and at the bottom, a faint rainbow only at
+        // its two ends, a soft dark line outside and a thin shade inside (the glass's thickness)
+        final float sw = dp(1.1f);
+        if (noxRimShader == null || noxRimShaderDark != dark) {
+            noxRimShaderDark = dark;
+            final int hi = dark ? 0xE6FFFFFF : 0xFFFFFFFF;
+            final int lo = dark ? 0x26FFFFFF : 0x66FFFFFF;
+            noxRimShader = new android.graphics.SweepGradient(0, 0,
+                new int[] { 0x6680E0FF, lo, hi, lo, 0x66FF8AD8, lo, hi, lo, 0x6680E0FF },
+                new float[] { 0f, 0.09f, 0.25f, 0.41f, 0.5f, 0.59f, 0.75f, 0.91f, 1f });
+        }
+        noxRimMatrix.setTranslate(noxLensRect.centerX(), noxLensRect.centerY());
+        noxRimShader.setLocalMatrix(noxRimMatrix);
+        noxRimPaint.setShader(noxRimShader);
         noxRimPaint.setStrokeWidth(sw);
-        final float fringe = dp(1.3f) * lift;
-        noxRimPaint.setColor(Theme.multAlpha(0xFFFF453A, 0.45f * lift));
-        canvas.save();
-        canvas.translate(-fringe, 0);
-        canvas.drawRoundRect(noxLensRect, r, r, noxRimPaint);
-        canvas.restore();
-        noxRimPaint.setColor(Theme.multAlpha(0xFF0A84FF, 0.5f * lift));
-        canvas.save();
-        canvas.translate(fringe, 0);
-        canvas.drawRoundRect(noxLensRect, r, r, noxRimPaint);
-        canvas.restore();
-        noxRimPaint.setColor(Theme.multAlpha(0xFFFFFFFF, (dark ? 0.55f : 0.9f) * lift));
-        canvas.drawRoundRect(noxLensRect, r, r, noxRimPaint);
-        noxRimPaint.setColor(Theme.multAlpha(0xFF000000, 0.18f * lift));
+        noxRimPaint.setColor(0xFFFFFFFF);
+        noxRimPaint.setAlpha((int) (255 * lift));
+        noxLensRect.inset(sw / 2f, sw / 2f);
+        canvas.drawRoundRect(noxLensRect, r - sw / 2f, r - sw / 2f, noxRimPaint);
+        noxRimPaint.setShader(null);
+        noxLensRect.inset(sw * 1.5f, sw * 1.5f);
+        noxRimPaint.setStrokeWidth(dp(2.5f));
+        noxRimPaint.setColor(Theme.multAlpha(0xFF000000, (dark ? 0.16f : 0.06f) * lift));
+        canvas.drawRoundRect(noxLensRect, r - sw * 2, r - sw * 2, noxRimPaint);
+        noxLensRect.inset(-sw * 2f, -sw * 2f);
         noxRimPaint.setStrokeWidth(dp(0.8f));
-        noxLensRect.inset(-sw, -sw);
-        canvas.drawRoundRect(noxLensRect, r + sw, r + sw, noxRimPaint);
+        noxRimPaint.setColor(Theme.multAlpha(0xFF000000, (dark ? 0.45f : 0.12f) * lift));
+        noxLensRect.inset(-dp(0.4f), -dp(0.4f));
+        canvas.drawRoundRect(noxLensRect, r + dp(0.4f), r + dp(0.4f), noxRimPaint);
 
         if (lift > 0 || noxLensStretch > 0) {
             invalidate();
