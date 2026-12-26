@@ -33718,6 +33718,24 @@ public class ChatActivity extends BaseFragment implements
                         }
                     }
                 }
+                // Noxgram: iOS "Select" under a separator, it starts choosing messages from this one
+                if (v instanceof ChatMessageCell && !isInsideContainer && type >= 2 && type != 20 && !onchainOfferCard
+                        && !message.isSponsored() && !message.isEphemeral() && chatMode != MODE_QUICK_REPLIES && !isReport()) {
+                    popupLayout.addView(new ActionBarPopupWindow.GapView(contentView.getContext(), themeDelegate), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
+                    final ActionBarMenuSubItem noxSelectCell = new ActionBarMenuSubItem(getParentActivity(), true, true, themeDelegate);
+                    noxSelectCell.setMinimumWidth(AndroidUtilities.dp(200));
+                    noxSelectCell.setTextAndIcon(getString(R.string.Select), R.drawable.msg_select);
+                    popupLayout.addView(noxSelectCell);
+                    final View noxSelectView = v;
+                    noxSelectCell.setOnClickListener(v1 -> {
+                        closeMenu();
+                        AndroidUtilities.runOnUIThread(() -> {
+                            if (fragmentView != null && !actionBar.isActionModeShowed() && noxSelectView.isAttachedToWindow()) {
+                                createMenu(noxSelectView, false, true, 0, 0, false);
+                            }
+                        }, 250);
+                    });
+                }
                 if (selectedObject != null && selectedObject.messageOwner != null && selectedObject.messageOwner.video_processing_pending) {
                     popupLayout.addView(new ActionBarPopupWindow.GapView(contentView.getContext(), themeDelegate), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
                     FrameLayout layout = new FrameLayout(getParentActivity());
