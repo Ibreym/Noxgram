@@ -8,12 +8,14 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RectF;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.math.MathUtils;
 import androidx.dynamicanimation.animation.DynamicAnimation;
 import androidx.dynamicanimation.animation.FloatPropertyCompat;
 import androidx.dynamicanimation.animation.SpringAnimation;
@@ -318,22 +320,148 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
 
 
 
-    @Override
-    protected void dispatchDraw(@NonNull Canvas canvas) {
-        if (drawCustomSelector) {
-            final float x = animatedLongSelectedViewCenterX + animatedLongSelectedViewOffsetX;
-            final float sWidth = getInterpolatedWidthByX(x, this);
-            final float sHeight = getHeight() - getPaddingTop() - getPaddingBottom();
+    // Noxgram: the iOS liquid lens of the selected tab. It rolls to a new tab on a spring, stretches with its speed,
+    // lifts while it moves (or follows the finger) and magnifies the icons under it, with a chromatic rim.
+    private final Paint noxLensPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint noxRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path noxLensPath = new Path();
+    private final RectF noxLensRect = new RectF();
+    private boolean noxLensInit;
+    private float noxLensX, noxLensTarget, noxLensPrevX;
+    private float noxLensLift, noxLensStretch;
+    private long noxLensLastFrame;
 
-            canvas.drawRoundRect(
-                    x - sWidth / 2f, (getHeight() - sHeight) / 2f,
-                    x + sWidth / 2f, (getHeight() + sHeight) / 2f,
-                    sHeight / 2f, sHeight / 2f, selectorPaint);
+    private final SpringAnimation noxLensSpring = new SpringAnimation(this, new FloatPropertyCompat<MainTabsLayout>("noxLensX") {
+        @Override
+        public float getValue(MainTabsLayout object) {
+            return object.noxLensX;
         }
 
-        super.dispatchDraw(canvas);
+        @Override
+        public void setValue(MainTabsLayout object, float value) {
+            object.noxLensX = value;
+            object.invalidate();
+        }
+    });
+
+    {
+        noxLensSpring.setSpring(new SpringForce(0)
+            .setStiffness(420f)
+            .setDampingRatio(0.62f));
+        noxRimPaint.setStyle(Paint.Style.STROKE);
     }
 
+    @Override
+    protected void dispatchDraw(@NonNull Canvas canvas) {
+        for (int a = 0, N = getChildCount(); a < N; a++) {
+            final View child = getChildAt(a);
+            if (child instanceof GlassTabView) {
+                ((GlassTabView) child).setSkipDrawSelector(true);
+            }
+        }
+
+        final View selected = findSelectedTab();
+        final boolean fingerDrive = isInLongPress || drawCustomSelector;
+        if (selected != null) {
+            final float target = selected.getX() + selected.getWidth() / 2f;
+            if (!noxLensInit || getWidth() <= 0) {
+                noxLensInit = selected.getWidth() > 0;
+                noxLensX = noxLensTarget = noxLensPrevX = target;
+            } else if (fingerDrive) {
+                noxLensSpring.cancel();
+                noxLensX = animatedLongSelectedViewCenterX + animatedLongSelectedViewOffsetX;
+                noxLensTarget = target;
+            } else if (Math.abs(target - noxLensTarget) > 0.5f || (!noxLensSpring.isRunning() && Math.abs(target - noxLensX) > 0.5f)) {
+                noxLensTarget = target;
+                noxLensSpring.animateToFinalPosition(target);
+            }
+        }
+        if (selected == null && !fingerDrive) {
+            super.dispatchDraw(canvas);
+            return;
+        }
+
+        final long now = android.os.SystemClock.uptimeMillis();
+        final float dt = noxLensLastFrame == 0 ? 16 : MathUtils.clamp(now - noxLensLastFrame, 1, 64);
+        noxLensLastFrame = now;
+        final float speed = Math.abs(noxLensX - noxLensPrevX) / dt / AndroidUtilities.density; // dp per ms
+        noxLensPrevX = noxLensX;
+
+        final boolean moving = fingerDrive || noxLensSpring.isRunning();
+        final float liftTarget = moving ? 1f : 0f;
+        noxLensLift += (liftTarget - noxLensLift) * Math.min(1f, dt / (moving ? 70f : 140f));
+        final float stretchTarget = Math.min(0.45f, speed * 0.22f);
+        noxLensStretch += (stretchTarget - noxLensStretch) * Math.min(1f, dt / 50f);
+        if (noxLensLift < 0.002f) noxLensLift = 0;
+        if (noxLensStretch < 0.002f) noxLensStretch = 0;
+
+        final float x = noxLensX;
+        final float lift = noxLensLift;
+        final float tabH = getHeight() - getPaddingTop() - getPaddingBottom();
+        final float baseW = getInterpolatedWidthByX(x, this);
+        final float w = baseW * (1f + 0.16f * lift + noxLensStretch);
+        final float h = Math.min(getHeight() - dp(2), tabH * (1f + 0.30f * lift) * (1f - noxLensStretch * 0.18f));
+        final float cy = getHeight() / 2f;
+        noxLensRect.set(x - w / 2f, cy - h / 2f, x + w / 2f, cy + h / 2f);
+        final float r = h / 2f;
+        noxLensPath.rewind();
+        noxLensPath.addRoundRect(noxLensRect, r, r, Path.Direction.CW);
+
+        final boolean dark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
+        final int restColor = dark ? 0x24FFFFFF : 0x14000000;
+        final int liftColor = dark ? 0x14FFFFFF : 0x33FFFFFF;
+        noxLensPaint.setColor(androidx.core.graphics.ColorUtils.blendARGB(restColor, liftColor, lift));
+        canvas.drawRoundRect(noxLensRect, r, r, noxLensPaint);
+
+        if (lift <= 0) {
+            super.dispatchDraw(canvas);
+            return;
+        }
+
+        // the tabs outside the lens as they are, inside it magnified
+        canvas.save();
+        canvas.clipPath(noxLensPath, android.graphics.Region.Op.DIFFERENCE);
+        super.dispatchDraw(canvas);
+        canvas.restore();
+
+        canvas.save();
+        canvas.clipPath(noxLensPath);
+        final float zoom = 1f + 0.24f * lift;
+        canvas.scale(zoom, zoom, x, cy);
+        final long drawingTime = getDrawingTime();
+        for (int a = 0, N = getChildCount(); a < N; a++) {
+            final View child = getChildAt(a);
+            if (child.getVisibility() == View.VISIBLE) {
+                drawChild(canvas, child, drawingTime);
+            }
+        }
+        canvas.restore();
+
+        // the rim: a light edge on top, a chromatic fringe while it rolls
+        final float sw = dp(1.2f);
+        noxRimPaint.setStrokeWidth(sw);
+        final float fringe = dp(1.3f) * lift;
+        noxRimPaint.setColor(Theme.multAlpha(0xFFFF453A, 0.45f * lift));
+        canvas.save();
+        canvas.translate(-fringe, 0);
+        canvas.drawRoundRect(noxLensRect, r, r, noxRimPaint);
+        canvas.restore();
+        noxRimPaint.setColor(Theme.multAlpha(0xFF0A84FF, 0.5f * lift));
+        canvas.save();
+        canvas.translate(fringe, 0);
+        canvas.drawRoundRect(noxLensRect, r, r, noxRimPaint);
+        canvas.restore();
+        noxRimPaint.setColor(Theme.multAlpha(0xFFFFFFFF, (dark ? 0.55f : 0.9f) * lift));
+        canvas.drawRoundRect(noxLensRect, r, r, noxRimPaint);
+        noxRimPaint.setColor(Theme.multAlpha(0xFF000000, 0.18f * lift));
+        noxRimPaint.setStrokeWidth(dp(0.8f));
+        noxLensRect.inset(-sw, -sw);
+        canvas.drawRoundRect(noxLensRect, r + sw, r + sw, noxRimPaint);
+
+        if (lift > 0 || noxLensStretch > 0) {
+            invalidate();
+        }
+    }
 
     final Paint selectorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     final SpringAnimation scaleX = new SpringAnimation(this, DynamicAnimation.SCALE_X, 1f);
