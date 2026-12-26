@@ -778,6 +778,12 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     public void setNoxIosHeader(boolean value) {
         if (noxIosHeader != value) {
             noxIosHeader = value;
+            if (value) {
+                titleTextView.setTextSizePx(dp(16));
+                if (subtitleTextView != null) {
+                    subtitleTextView.setTextSizePx(dp(12.5f));
+                }
+            }
             requestLayout();
             invalidate();
             checkActionBar(false);
@@ -1807,7 +1813,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         if (hasVisibleAvatar()) {
             width += dp(52 + 18);
         } else {
-            width += dp(34);
+            width += dp(noxIosHeader ? 30 : 34);
         }
         return (int) width;
     }

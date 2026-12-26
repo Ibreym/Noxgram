@@ -426,7 +426,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
 
         int liquidThickness;
         // Noxgram: a stronger lens, closer to the iOS liquid glass
-        float liquidIntensity = 1.0f;
+        float liquidIntensity = 0.9f;
         float liquidIndex = 1.6f;
 
         float strokeWidthTop;
@@ -1266,7 +1266,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             if (liquidGlassEffect != null && Build.VERSION.SDK_INT >= 33) {
                 final RectF body = boundProps.body;
                 final int thickness = Math.max(Math.min(
-                    boundProps.liquidThickness <= 0 ? dp(15) : boundProps.liquidThickness,
+                    boundProps.liquidThickness <= 0 ? dp(12) : boundProps.liquidThickness,
                     (int) (Math.min(body.width(), body.height()) / 5)), 1);
 
                 if (boundProps.hasArrow()) {

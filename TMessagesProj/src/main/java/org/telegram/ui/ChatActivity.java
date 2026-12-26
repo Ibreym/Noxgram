@@ -4337,8 +4337,8 @@ public class ChatActivity extends BaseFragment implements
                 audioCallIconItem.setContentDescription(LocaleController.getString(R.string.Call));
                 userFull = getMessagesController().getUserFull(currentUser.id);
                 if (userFull != null && userFull.phone_calls_available) {
-                    showAudioCallAsIcon = !inPreviewMode;
-                    audioCallIconItem.setVisibility(View.VISIBLE);
+                    showAudioCallAsIcon = !inPreviewMode && !noxIosHeader;
+                    audioCallIconItem.setVisibility(noxIosHeader ? View.GONE : View.VISIBLE);
                 } else {
                     showAudioCallAsIcon = false;
                     audioCallIconItem.setVisibility(View.GONE);
@@ -25315,7 +25315,7 @@ public class ChatActivity extends BaseFragment implements
                     }
                 }
                 if (headerItem != null) {
-                    showAudioCallAsIcon = userInfo.phone_calls_available && !inPreviewMode;
+                    showAudioCallAsIcon = userInfo.phone_calls_available && !inPreviewMode && !noxIosHeader;
                     if (userInfo.phone_calls_available) {
                         if (showAudioCallAsIcon) {
                             if (audioCallIconItem != null) {
@@ -25324,7 +25324,7 @@ public class ChatActivity extends BaseFragment implements
                                     item.setAlpha(0f);
                                     item.animate().alpha(1f).setDuration(160).setInterpolator(CubicBezierInterpolator.EASE_IN).setStartDelay(50).start();
                                 }
-                                audioCallIconItem.setVisibility(View.VISIBLE);
+                                audioCallIconItem.setVisibility(noxIosHeader ? View.GONE : View.VISIBLE);
                             }
                         } else {
                             headerItem.showSubItem(call, true);
@@ -31260,8 +31260,8 @@ public class ChatActivity extends BaseFragment implements
         if (currentUser != null && audioCallIconItem != null) {
             TLRPC.UserFull userFull = getMessagesController().getUserFull(currentUser.id);
             if (userFull != null && userFull.phone_calls_available) {
-                showAudioCallAsIcon = !inPreviewMode;
-                audioCallIconItem.setVisibility(View.VISIBLE);
+                showAudioCallAsIcon = !inPreviewMode && !noxIosHeader;
+                audioCallIconItem.setVisibility(noxIosHeader ? View.GONE : View.VISIBLE);
             } else {
                 showAudioCallAsIcon = false;
                 audioCallIconItem.setVisibility(View.GONE);
@@ -32736,7 +32736,7 @@ public class ChatActivity extends BaseFragment implements
 
             popupLayout.setBackground(scrimBlur3Factory.create(popupLayout, true)
                 .setColorProvider(BlurredBackgroundProviderImpl.messageMenuBackground(resourceProvider))
-                .setRadius(dp(12))
+                .setRadius(dp(24))
                 .setPadding(dp(8)));
 
             boolean addGap = false;
@@ -33510,6 +33510,11 @@ public class ChatActivity extends BaseFragment implements
                         cell.setSelectorColorKey(Theme.key_text_RedRegular, .12f);
                     }
 
+                    if (option == OPTION_DELETE) {
+                        // Noxgram: iOS red "Delete"
+                        cell.setColorKeys(Theme.key_text_RedRegular, Theme.key_text_RedRegular);
+                        cell.setSelectorColorKey(Theme.key_text_RedRegular, .12f);
+                    }
                     if (option == OPTION_DELETE && selectedObject != null) {
                         if (selectedObject.messageOwner.ttl_period != 0) {
                             menuDeleteItem = cell;
@@ -34087,6 +34092,27 @@ public class ChatActivity extends BaseFragment implements
                 popupY = Utilities.clamp(popupY, maxY, minY);
             } else {
                 popupY = inBubbleMode ? 0 : AndroidUtilities.statusBarHeight;
+            }
+            if (!isInsideContainer && !AndroidUtilities.isTablet() && v instanceof ChatMessageCell && height < totalHeight) {
+                // Noxgram: as on iOS the menu never covers the message: under its bubble, else over it, by its side
+                final ChatMessageCell noxCell = (ChatMessageCell) v;
+                final int containerH = scrimPopupContainerLayout.getMeasuredHeight();
+                final int containerW = scrimPopupContainerLayout.getMeasuredWidth();
+                final int bubbleTop = (int) (chatListView.getY() + v.getTop() + noxCell.getBackgroundDrawableTop());
+                final int bubbleBottom = (int) (chatListView.getY() + v.getTop() + noxCell.getBackgroundDrawableBottom());
+                final int below = bubbleBottom + dp(2) - backgroundPaddings.top;
+                final int above = bubbleTop - dp(2) - containerH + backgroundPaddings.bottom;
+                if (below + containerH <= totalHeight - dp(8)) {
+                    popupY = below;
+                } else if (above >= minY) {
+                    popupY = above;
+                }
+                final boolean noxOut = noxCell.getMessageObject() != null && noxCell.getMessageObject().isOutOwner();
+                popupX = noxOut
+                    ? (int) (v.getLeft() + noxCell.getBackgroundDrawableRight()) - containerW + backgroundPaddings.right
+                    : (int) (v.getLeft() + noxCell.getBackgroundDrawableLeft()) - backgroundPaddings.left;
+                popupX = Math.max(dp(6), Math.min(chatListView.getMeasuredWidth() - dp(6) - containerW, popupX));
+                maxY = Math.max(maxY, popupY + height);
             }
             final int finalPopupX = scrimPopupX = popupX;
             final int finalPopupY = scrimPopupY = popupY;
@@ -40342,7 +40368,7 @@ public class ChatActivity extends BaseFragment implements
                     headerItem.setVisibility(View.VISIBLE);
                 }
                 if (audioCallIconItem != null && showAudioCallAsIcon) {
-                    audioCallIconItem.setVisibility(View.VISIBLE);
+                    audioCallIconItem.setVisibility(noxIosHeader ? View.GONE : View.VISIBLE);
                 }
                 if (topicCreateItem != null) {
                     topicCreateItem.setVisibility(View.VISIBLE);
@@ -49232,6 +49258,8 @@ public class ChatActivity extends BaseFragment implements
      * Noxgram: the iOS chat header. The chat's avatar takes the place of the menu button on the right (a tap opens the
      * menu as before), the pill in the middle keeps the title and the status, centered; a tap on it opens the profile.
      */
+    private boolean noxIosHeader;
+
     private void noxSetupIosHeader(Context context) {
         if (headerItem == null || avatarContainer == null || inPreviewMode || inBubbleMode || isInsideContainer || chatMode != 0) {
             return;
@@ -49254,6 +49282,12 @@ public class ChatActivity extends BaseFragment implements
         headerItem.getIconView().setAlpha(0f);
         avatarContainer.allowDrawStories = false;
         avatarContainer.setNoxIosHeader(true);
+        // the call goes to the menu, as on iOS only the avatar stays on the right
+        noxIosHeader = true;
+        showAudioCallAsIcon = false;
+        if (audioCallIconItem != null) {
+            audioCallIconItem.setVisibility(View.GONE);
+        }
     }
 
 }

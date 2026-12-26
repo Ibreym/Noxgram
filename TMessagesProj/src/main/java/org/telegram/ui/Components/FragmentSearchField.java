@@ -205,8 +205,32 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
                     (getHeight() - getPaddingBottom()) + dp(4));
             blurredBackgroundDrawable.draw(canvas);
         }
+        noxCheckCentered();
         super.dispatchDraw(canvas);
         canvas.restore();
+    }
+
+    // Noxgram: the iOS field, the icon and the hint in the middle while it is empty and not focused
+    private float noxCenterOffset;
+
+    private void noxCheckCentered() {
+        float target = 0;
+        final CharSequence hint = editText.getHint();
+        if (!LocaleController.isRTL && hint != null && editText.length() == 0 && !editText.isFocused() && editText.getPaddingLeft() == dp(48)) {
+            final float hintW = editText.getPaint().measureText(hint.toString());
+            final float contentW = getWidth() - getPaddingLeft() - getPaddingRight();
+            target = Math.max(0, getPaddingLeft() + (contentW - (dp(24) + dp(12) + hintW)) / 2f - searchIcon.getLeft());
+        }
+        if (Math.abs(noxCenterOffset - target) > 0.5f) {
+            noxCenterOffset += (target - noxCenterOffset) * 0.3f;
+            invalidate();
+        } else {
+            noxCenterOffset = target;
+        }
+        if (searchIcon.getTranslationX() != noxCenterOffset) {
+            searchIcon.setTranslationX(noxCenterOffset);
+            editText.setTranslationX(noxCenterOffset);
+        }
     }
 
     public void setupBlurredBackground(BlurredBackgroundDrawable drawable) {

@@ -257,8 +257,31 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
         }
     }
 
+    /** Noxgram: a button the screen shows elsewhere (the iOS header): no size, nothing drawn, no touches. */
+    public boolean noxHidden;
+
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (noxHidden) {
+            setMeasuredDimension(0, 0);
+            return;
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+        if (noxHidden) {
+            return false;
+        }
+        return super.dispatchTouchEvent(ev);
+    }
+
     @Override
     public void draw(@NonNull Canvas canvas) {
+        if (noxHidden) {
+            return;
+        }
         if (iBlur3Background != null) {
             iBlur3Background.draw(canvas);
         }

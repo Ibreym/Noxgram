@@ -3364,6 +3364,33 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         });
         fragmentSearchFieldWatcher.setDoNotCloseAfterFieldEmpty();
 
+        if (initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect && folderId == 0 && communityId == 0) {
+            // Noxgram: the iOS header, a new story and a new message on the right, in place of the floating buttons
+            noxStoryItem = menu.addItem(-1201, R.drawable.outline_fab_story_24);
+            noxStoryItem.setContentDescription(getString(R.string.StoryPrivacyButtonPost));
+            noxStoryItem.setOnClickListener(v -> openStoriesRecorder());
+            final android.graphics.drawable.Drawable noxPen = context.getResources().getDrawable(R.drawable.msg_edit).mutate();
+            noxPen.setColorFilter(new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN));
+            final android.graphics.drawable.LayerDrawable noxComposeIcon = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {
+                Theme.createCircleDrawable(dp(36), Theme.getColor(Theme.key_chats_actionBackground)),
+                noxPen
+            });
+            final int penInset = (dp(36) - noxPen.getIntrinsicWidth()) / 2;
+            noxComposeIcon.setLayerInset(1, penInset, penInset, penInset, penInset);
+            noxComposeItem = menu.addItem(-1202, noxComposeIcon);
+            noxComposeItem.noxKeepIconColors = true;
+            if (noxComposeItem.getIconView() != null) {
+                noxComposeItem.getIconView().clearColorFilter();
+            }
+            noxComposeItem.setContentDescription(getString(R.string.NewMessageTitle));
+            noxComposeItem.setOnClickListener(v -> {
+                if (MessagesController.getInstance(currentAccount).isFrozen()) {
+                    AccountFrozenAlert.show(currentAccount);
+                    return;
+                }
+                openWriteContacts();
+            });
+        }
         if (initialDialogsType == DIALOGS_TYPE_DEFAULT) {
             optionsItem = menu.addItem(4, R.drawable.ic_ab_other);
             optionsItem.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
@@ -3445,7 +3472,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 // theme hook only recolors when the color differs from the last one applied
                 logoDrawable.setColorFilter(lastLogoDrawableColor = getThemedColor(Theme.key_telegram_color_dialogsLogo), PorterDuff.Mode.MULTIPLY);
                 // Noxgram: the iOS header, a plain centered "Chats" in place of the Telegram logo
-                actionBar.setTitle(getString(R.string.Chats), statusDrawable);
+                actionBar.setTitle(getString(R.string.MainTabsChats), statusDrawable);
                 actionBar.setCenterTitleAndGlass(true);
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
             }
@@ -4670,6 +4697,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         floatingButton3 = new FragmentFloatingButton(context, resourceProvider);
         contentView.addView(floatingButton3, FragmentFloatingButton.createDefaultLayoutParams());
+        if (noxComposeItem != null) {
+            floatingButton3.noxHidden = true;
+            floatingButtonStories.noxHidden = true;
+        }
         floatingButton3.setOnClickListener(v -> {
             if (parentLayout != null && parentLayout.isInPreviewMode()) {
                 finishPreviewFragment();
@@ -13993,7 +14024,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private void checkUi_searchFieldHint() {
         final boolean topics = getRightSlidingProgress() > 0.5f;
-        final String hint = getString(topics ? R.string.SearchTopics : R.string.SearchChats);
+        final String hint = getString(topics ? R.string.SearchTopics : R.string.Search);
 
         fragmentSearchField.editText.setContentDescription(hint);
         fragmentSearchField.editText.setHint(hint);
@@ -14423,6 +14454,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private int lastLogoDrawableColor;
+    private ActionBarMenuItem noxStoryItem, noxComposeItem;
 
     @Override
     public int getThemedColor(int key) {

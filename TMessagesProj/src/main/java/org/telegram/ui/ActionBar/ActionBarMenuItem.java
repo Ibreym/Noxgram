@@ -460,12 +460,15 @@ public class ActionBarMenuItem extends FrameLayout {
     private PorterDuffColorFilter iconColorFilter;
     private int iconColorFilterColor;
 
+    /** Noxgram: an icon with its own colors (a filled iOS button), the bar's tint leaves it as it is. */
+    public boolean noxKeepIconColors;
+
     public void setIconColor(int color) {
         if (iconColorFilter == null || iconColorFilterColor != color) {
             iconColorFilter = new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN);
             iconColorFilterColor = color;
         }
-        if (iconView != null && iconView.getColorFilter() != iconColorFilter) {
+        if (iconView != null && !noxKeepIconColors && iconView.getColorFilter() != iconColorFilter) {
             iconView.setColorFilter(iconColorFilter);
         }
         if (textView != null) {

@@ -102,8 +102,8 @@ public final class NoxIosPalette {
         putDark(Theme.key_actionBarActionModeDefault, 0xFF000000);
         putDark(Theme.key_avatar_backgroundActionBarBlue, 0xFF1C1C1E);
         putDark(Theme.key_chats_menuBackground, 0xFF1C1C1E);
-        put(Theme.key_actionBarDefaultSubmenuBackground, 0xFFFFFFFF, 0xFF252527);
-        put(Theme.key_actionBarDefaultSubmenuSeparator, 0xFFE5E5EA, 0xFF38383A);
+        put(Theme.key_actionBarDefaultSubmenuBackground, 0xFFFFFFFF, 0xFF3A3A3C);
+        put(Theme.key_actionBarDefaultSubmenuSeparator, 0xFFE5E5EA, 0xFF545458);
         put(Theme.key_dialogBackground, 0xFFFFFFFF, 0xFF1C1C1E);
         put(Theme.key_dialogBackgroundGray, 0xFFF2F2F7, 0xFF000000);
         put(Theme.key_glass_targetMainTabs, 0xFFF9F9F9, 0xFF1C1C1E);

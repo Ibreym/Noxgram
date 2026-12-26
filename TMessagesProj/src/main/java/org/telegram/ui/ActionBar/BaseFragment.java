@@ -1308,6 +1308,11 @@ public abstract class BaseFragment {
      */
     private final Theme.ResourcesProvider themedColors = new ThemedColors();
 
+    /** Noxgram: the colors as this fragment answers them (getThemedColor), for a binding made from outside. */
+    public Theme.ResourcesProvider getThemedColorsProvider() {
+        return themedColors;
+    }
+
     private class ThemedColors implements Theme.ResourcesProvider {
         @Override
         public int getColor(int key) {

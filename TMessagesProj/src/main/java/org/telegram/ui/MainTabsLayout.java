@@ -361,16 +361,17 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         }
 
         final View selected = findSelectedTab();
-        final boolean fingerDrive = isInLongPress || drawCustomSelector;
+        final boolean fingerDrive = noxDragging;
         if (selected != null) {
-            final float target = selected.getX() + selected.getWidth() / 2f;
+            final View aim = noxTouchActive && !noxDragging && noxPressedTab != null ? noxPressedTab : selected;
+            final float target = aim.getX() + aim.getWidth() / 2f;
             if (!noxLensInit || getWidth() <= 0) {
                 noxLensInit = selected.getWidth() > 0;
                 noxLensX = noxLensTarget = noxLensPrevX = target;
             } else if (fingerDrive) {
                 noxLensSpring.cancel();
-                noxLensX = animatedLongSelectedViewCenterX + animatedLongSelectedViewOffsetX;
-                noxLensTarget = target;
+                noxLensX = noxFingerX;
+                noxLensTarget = noxLensX;
             } else if (Math.abs(target - noxLensTarget) > 0.5f || (!noxLensSpring.isRunning() && Math.abs(target - noxLensX) > 0.5f)) {
                 noxLensTarget = target;
                 noxLensSpring.animateToFinalPosition(target);
@@ -387,7 +388,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         final float speed = Math.abs(noxLensX - noxLensPrevX) / dt / AndroidUtilities.density; // dp per ms
         noxLensPrevX = noxLensX;
 
-        final boolean moving = fingerDrive || noxLensSpring.isRunning();
+        final boolean moving = noxTouchActive || noxLensSpring.isRunning();
         final float liftTarget = moving ? 1f : 0f;
         noxLensLift += (liftTarget - noxLensLift) * Math.min(1f, dt / (moving ? 70f : 140f));
         final float stretchTarget = Math.min(0.45f, speed * 0.22f);
@@ -399,8 +400,8 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         final float lift = noxLensLift;
         final float tabH = getHeight() - getPaddingTop() - getPaddingBottom();
         final float baseW = getInterpolatedWidthByX(x, this);
-        final float w = baseW * (1f + 0.16f * lift + noxLensStretch);
-        final float h = Math.min(getHeight() - dp(2), tabH * (1f + 0.30f * lift) * (1f - noxLensStretch * 0.18f));
+        final float w = baseW * (1f + 0.26f * lift + noxLensStretch);
+        final float h = Math.min(getHeight() - dp(1), tabH * (1f + 0.42f * lift) * (1f - noxLensStretch * 0.18f));
         final float cy = getHeight() / 2f;
         noxLensRect.set(x - w / 2f, cy - h / 2f, x + w / 2f, cy + h / 2f);
         final float r = h / 2f;
@@ -408,7 +409,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         noxLensPath.addRoundRect(noxLensRect, r, r, Path.Direction.CW);
 
         final boolean dark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
-        final int restColor = dark ? 0x24FFFFFF : 0x14000000;
+        final int restColor = dark ? 0x80000000 : 0x14000000;
         final int liftColor = dark ? 0x14FFFFFF : 0x33FFFFFF;
         noxLensPaint.setColor(androidx.core.graphics.ColorUtils.blendARGB(restColor, liftColor, lift));
         canvas.drawRoundRect(noxLensRect, r, r, noxLensPaint);
@@ -742,9 +743,77 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         view.setPivotY(pivotY);
     }
 
+    // Noxgram: a touch lifts the lens at once; dragged sideways it follows the finger over all the tabs and the tab
+    // under it is opened on release. A tap stays the tab's own click.
+    private boolean noxTouchActive, noxDragging;
+    private float noxFingerX, noxDownX;
+    private View noxPressedTab, noxSelectedAtDown;
+
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
-        clickHelper.onTouchEvent(this, ev);
+        final float x = ev.getX();
+        switch (ev.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN: {
+                noxTouchActive = true;
+                noxDragging = false;
+                noxDownX = x;
+                noxFingerX = clampXToChildrenCenters(x, this);
+                noxPressedTab = findNearestVisibleChildByX(noxFingerX, this);
+                noxSelectedAtDown = findSelectedTab();
+                animatorIsScaled.setValue(true, true);
+                invalidate();
+                break;
+            }
+            case MotionEvent.ACTION_MOVE: {
+                if (!noxTouchActive) break;
+                noxFingerX = clampXToChildrenCenters(x, this);
+                if (!noxDragging && Math.abs(x - noxDownX) > android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop()) {
+                    noxDragging = true;
+                    if (getParent() != null) {
+                        getParent().requestDisallowInterceptTouchEvent(true);
+                    }
+                    final MotionEvent cancel = MotionEvent.obtain(ev);
+                    cancel.setAction(MotionEvent.ACTION_CANCEL);
+                    super.dispatchTouchEvent(cancel);
+                    cancel.recycle();
+                }
+                if (noxDragging) {
+                    final View found = findNearestVisibleChildByX(noxFingerX, this);
+                    if (found != null && found != findSelectedTab()) {
+                        setTabSelected(found, true);
+                        try {
+                            performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                        } catch (Exception ignore) {}
+                    }
+                    invalidate();
+                    return true;
+                }
+                invalidate();
+                break;
+            }
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL: {
+                final boolean wasDragging = noxDragging;
+                noxTouchActive = false;
+                noxDragging = false;
+                animatorIsScaled.setValue(false, true);
+                invalidate();
+                if (wasDragging) {
+                    if (ev.getActionMasked() == MotionEvent.ACTION_UP) {
+                        final View found = findNearestVisibleChildByX(noxFingerX, this);
+                        if (found != null) {
+                            found.performClick();
+                        }
+                    } else if (noxSelectedAtDown != null) {
+                        setTabSelected(noxSelectedAtDown, true);
+                    }
+                    noxPressedTab = null;
+                    return true;
+                }
+                noxPressedTab = null;
+                break;
+            }
+        }
         return super.dispatchTouchEvent(ev);
     }
 
