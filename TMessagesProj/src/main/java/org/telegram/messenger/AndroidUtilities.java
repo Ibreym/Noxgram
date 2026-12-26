@@ -260,7 +260,62 @@ public class AndroidUtilities {
     public static ThreadLocal<byte[]> readBufferLocal = new ThreadLocal<>();
     public static ThreadLocal<byte[]> bufferLocal = new ThreadLocal<>();
 
+    // Noxgram: the iOS look, Inter (close to the iPhone's SF Pro) in place of Roboto
+    public final static String TYPEFACE_NOX_REGULAR = "fonts/inter_regular.ttf";
+    public final static String TYPEFACE_NOX_SEMIBOLD = "fonts/inter_semibold.ttf";
+    public final static String TYPEFACE_NOX_BOLD = "fonts/inter_bold.ttf";
+    private static Typeface noxRegularTypeface;
+
+    /** The text font: Inter regular, or null (the system's) before the app has its context. */
+    public static Typeface regular() {
+        if (noxRegularTypeface == null && ApplicationLoader.applicationContext != null) {
+            noxRegularTypeface = getTypeface(TYPEFACE_NOX_REGULAR);
+        }
+        return noxRegularTypeface;
+    }
+
+    /** A text paint in the text font. */
+    public static android.text.TextPaint noxTextPaint() {
+        final android.text.TextPaint paint = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
+        final Typeface t = regular();
+        if (t != null) {
+            paint.setTypeface(t);
+        }
+        return paint;
+    }
+
+    /** The system's default fonts become Inter too, for the text drawn with them. */
+    public static void noxInstallDefaultFont() {
+        try {
+            final Typeface r = regular();
+            final Typeface b = getTypeface(TYPEFACE_NOX_BOLD);
+            if (r == null) return;
+            for (String name : new String[] {"DEFAULT", "SANS_SERIF"}) {
+                final java.lang.reflect.Field f = Typeface.class.getDeclaredField(name);
+                f.setAccessible(true);
+                f.set(null, r);
+            }
+            if (b != null) {
+                final java.lang.reflect.Field f = Typeface.class.getDeclaredField("DEFAULT_BOLD");
+                f.setAccessible(true);
+                f.set(null, b);
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+        try {
+            final java.lang.reflect.Method m = Typeface.class.getDeclaredMethod("setDefault", Typeface.class);
+            m.setAccessible(true);
+            m.invoke(null, regular());
+        } catch (Throwable ignore) {
+            // not allowed on this Android: the views use the theme's font and our paints set it themselves
+        }
+    }
+
     public static Typeface bold() {
+        if (mediumTypeface == null) {
+            mediumTypeface = getTypeface(TYPEFACE_NOX_SEMIBOLD);
+        }
         if (mediumTypeface == null) {
             if (SharedConfig.useSystemBoldFont && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 mediumTypeface = Typeface.create(null, 500, false);
@@ -2519,6 +2574,11 @@ public class AndroidUtilities {
     }
 
     public static Typeface getTypeface(String assetPath) {
+        if (TYPEFACE_ROBOTO_MEDIUM.equals(assetPath)) {
+            assetPath = TYPEFACE_NOX_SEMIBOLD;
+        } else if (TYPEFACE_ROBOTO_EXTRA_BOLD.equals(assetPath)) {
+            assetPath = TYPEFACE_NOX_BOLD;
+        }
         synchronized (typefaceCache) {
             if (!typefaceCache.containsKey(assetPath)) {
                 try {
@@ -2530,6 +2590,13 @@ public class AndroidUtilities {
                         }
                         if (assetPath.contains("medium") || assetPath.contains("rbold")) {
                             builder.setWeight(700);
+                        }
+                        if (assetPath.contains("inter_semibold")) {
+                            builder.setWeight(600);
+                        } else if (assetPath.contains("inter_bold")) {
+                            builder.setWeight(700);
+                        } else if (assetPath.contains("inter_regular")) {
+                            builder.setWeight(400);
                         }
                         if (assetPath.contains("italic")) {
                             builder.setItalic(true);

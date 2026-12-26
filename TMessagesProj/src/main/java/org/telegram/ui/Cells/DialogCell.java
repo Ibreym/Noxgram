@@ -2167,7 +2167,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         if (unreadCount > mentionCount) {
                             drawCount = true;
                             drawMention = false;
-                            countString = String.format("%d", unreadCount + mentionCount);
+                            countString = noxCount(unreadCount + mentionCount);
                         } else {
                             drawCount = false;
                             drawMention = true;
@@ -2185,7 +2185,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         showChecks = false;
                     } else if (unreadCount != 0) {
                         drawCount = true;
-                        countString = String.format("%d", unreadCount);
+                        countString = noxCount(unreadCount);
                     } else if (markUnread) {
                         drawCount = true;
                         countString = "";
@@ -3710,8 +3710,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     countAnimator.setInterpolator(CubicBezierInterpolator.DEFAULT);
                 }
                 if (drawCount && drawCount2 && countLayout != null) {
-                    String oldStr = String.format("%d", oldUnreadCount);
-                    String newStr = String.format("%d", unreadCount);
+                    String oldStr = noxCount(oldUnreadCount);
+                    String newStr = noxCount(unreadCount);
 
                     if (oldStr.length() == newStr.length()) {
                         SpannableStringBuilder oldSpannableStr = new SpannableStringBuilder(oldStr);
@@ -6619,4 +6619,21 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             invalidate();
         }
     }
+
+    /** Noxgram: the count as on iOS, 999, then 1K, 4,2K, 12K. */
+    public static String noxCount(int count) {
+        if (count < 1000) {
+            return String.valueOf(count);
+        }
+        final char sep = org.telegram.messenger.LocaleController.getInstance().getCurrentLocale().getLanguage().equals("en") ? '.' : ',';
+        if (count < 10000) {
+            final int whole = count / 1000, tenth = (count % 1000) / 100;
+            return tenth == 0 ? whole + "K" : whole + "" + sep + tenth + "K";
+        }
+        if (count < 1000000) {
+            return (count / 1000) + "K";
+        }
+        return (count / 1000000) + "M";
+    }
+
 }

@@ -106,6 +106,9 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
         if (blurredBackgroundDrawable != null) {
             blurredBackgroundDrawable.updateColors();
         }
+        if (noxCircleDrawable != null) {
+            noxCircleDrawable.updateColors();
+        }
         if (underKeyboardBackgroundDrawable != null) {
             underKeyboardBackgroundDrawable.updateColors();
         }
@@ -291,13 +294,22 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
             final int pad = dp(7), r = dp(22);
             final int bottom = tmpRect.bottom;
             noxCircleRect.set(Math.round(cx - r - pad), bottom - 2 * r - 2 * pad, Math.round(cx + r + pad), bottom);
-            final int fieldLeft = Math.round(cx + r + dp(6)) - pad;
+            final int fieldLeft = Math.round(cx + r + dp(8)) - pad;
             tmpRect.left = Math.round(tmpRect.left + (Math.max(tmpRect.left, fieldLeft) - tmpRect.left) * noxA);
+            final BlurredBackgroundDrawable circle = noxCircleDrawable != null ? noxCircleDrawable : blurredBackgroundDrawable;
             final int alpha0 = (int) (inputBubbleBaseAlpha * inputBubbleExtraAlpha);
-            blurredBackgroundDrawable.setAlpha((int) (alpha0 * noxA));
-            blurredBackgroundDrawable.setBounds(noxCircleRect);
-            blurredBackgroundDrawable.draw(canvas);
-            blurredBackgroundDrawable.setAlpha(alpha0);
+            circle.setAlpha((int) (alpha0 * noxA));
+            circle.setBounds(noxCircleRect);
+            circle.draw(canvas);
+            if (circle == blurredBackgroundDrawable) {
+                blurredBackgroundDrawable.setAlpha(alpha0);
+            }
+        }
+        // the send / voice button stands on its own on the right, the field ends before it
+        final float noxM = drawInputBackground ? noxMicFactor() : 0;
+        if (noxM > 0) {
+            final int fieldRight = Math.round(noxMicCenterX() - dp(20) - dp(8)) + dp(7);
+            tmpRect.right = Math.round(tmpRect.right + (Math.min(tmpRect.right, fieldRight) - tmpRect.right) * noxM);
         }
 
         blurredBackgroundDrawable.setBounds(tmpRect);
@@ -362,6 +374,40 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
 
     /** Noxgram: the composer's clip button, drawn in its own circle when it stands on the left. */
     public View noxAttachView;
+    /** Noxgram: the composer's send / voice button, the field ends before it. */
+    public View noxMicView;
+    private BlurredBackgroundDrawable noxCircleDrawable;
+    private final int[] noxMicLoc = new int[2];
+
+    public void setNoxCircleDrawable(BlurredBackgroundDrawable drawable) {
+        noxCircleDrawable = drawable;
+        noxCircleDrawable.setPadding(dp(7));
+        noxCircleDrawable.setRadius(dp(INPUT_BUBBLE_RADIUS));
+    }
+
+    private float noxMicFactor() {
+        final View v = noxMicView;
+        if (v == null || !v.isAttachedToWindow() || v.getWidth() == 0) {
+            return 0;
+        }
+        // the button's place: its parent is shown whatever the button morphs into (mic, camera, send)
+        View p = v.getParent() instanceof View ? (View) v.getParent() : null;
+        float a = 1f;
+        while (p != null && p != this) {
+            if (p.getVisibility() != VISIBLE) return 0;
+            a *= p.getAlpha();
+            p = p.getParent() instanceof View ? (View) p.getParent() : null;
+        }
+        if (p == null) return 0;
+        v.getLocationInWindow(noxMicLoc);
+        getLocationInWindow(noxSelfLoc);
+        if (noxMicLoc[0] - noxSelfLoc[0] < getWidth() * 2 / 3) return 0;
+        return Math.max(0, Math.min(1, a));
+    }
+
+    private float noxMicCenterX() {
+        return noxMicLoc[0] - noxSelfLoc[0] - noxMicView.getTranslationX() + noxMicView.getWidth() / 2f;
+    }
     private final Rect noxCircleRect = new Rect();
     private final int[] noxLoc = new int[2];
     private final int[] noxSelfLoc = new int[2];

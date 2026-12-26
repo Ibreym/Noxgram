@@ -14320,6 +14320,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 case VIEW_TYPE_TEXT_DETAIL_MULTILINE_2:
                 case VIEW_TYPE_TEXT_DETAIL:
                     TextDetailCell detailCell = (TextDetailCell) holder.itemView;
+                    // Noxgram: the username in the accent color, as on iOS
+                    detailCell.textView.setTextColor(position == usernameRow
+                        ? dontApplyPeerColor(getThemedColor(Theme.key_windowBackgroundWhiteBlueText), false)
+                        : getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
                     boolean containsQr = false;
                     boolean containsGift = false;
                     if (position == birthdayRow) {

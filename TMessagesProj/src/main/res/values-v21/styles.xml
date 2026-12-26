@@ -12,6 +12,7 @@
     <!--THEMES-->
 
     <style name="Theme.TMessages.Start" parent="Theme.AppCompat.Light">
+        <item name="android:fontFamily">@font/inter</item>
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:actionBarStyle">@style/ActionBar.Transparent.TMessages.Start</item>
@@ -26,6 +27,7 @@
     </style>
 
     <style name="Theme.TMessages" parent="Theme.AppCompat.Light">
+        <item name="android:fontFamily">@font/inter</item>
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionBarOverlay">false</item>
@@ -53,6 +55,7 @@
     </style>
 
     <style name="Theme.TMessages.Dark" parent="Theme.AppCompat.DayNight">
+        <item name="android:fontFamily">@font/inter</item>
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionBarOverlay">false</item>

@@ -821,11 +821,16 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         int titleL = l, subtitleL = l;
         if (noxIosHeader) {
             // centered, one under the other
-            final float titleW = titleTextView.getExactWidthIncludeDrawables();
-            final float subtitleW = subtitleTextView != null ? subtitleTextView.getExactWidthIncludeDrawables() : 0;
+            final float titleW = noxTitleWidth();
+            final float subtitleW = noxSubtitleWidth();
             final float blockW = Math.max(titleW, subtitleW);
             titleL = l + Math.round((blockW - titleW) / 2f);
             subtitleL = l + Math.round((blockW - subtitleW) / 2f);
+            final int visual = getVisualWidth();
+            if (visual != noxLastVisualWidth) {
+                noxLastVisualWidth = visual;
+                post(() -> checkActionBar(true));
+            }
         }
         SimpleTextView titleTextLargerCopyView = this.titleTextLargerCopyView.get();
         if (getSubtitleTextView().getVisibility() != GONE) {
@@ -1801,8 +1806,25 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         return !noxIosHeader && avatarImageView != null && avatarImageView.getVisibility() == VISIBLE;
     }
 
+    // Noxgram: the widths as drawn (the text's own line plus the icons shown), for the pill that wraps them
+    private int noxLastVisualWidth = -1;
+
+    private float noxTitleWidth() {
+        return titleTextView.getTextWidth() + (titleTextView.getRightDrawable() != null || titleTextView.getLeftDrawable() != null ? titleTextView.getSideDrawablesSize() : 0);
+    }
+
+    private float noxSubtitleWidth() {
+        if (subtitleTextView != null && subtitleTextView.getVisibility() != GONE) {
+            return subtitleTextView.getTextWidth();
+        }
+        return 0;
+    }
+
     public int getVisualWidth() {
         float width = 0;
+        if (noxIosHeader) {
+            return (int) (Math.max(noxTitleWidth(), noxSubtitleWidth()) + dp(28));
+        }
 
         if (titleTextView != null) {
             width = Math.max(width, titleTextView.getExactWidthIncludeDrawables());

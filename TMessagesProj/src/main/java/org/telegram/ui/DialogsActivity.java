@@ -3366,7 +3366,19 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         if (initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect && folderId == 0 && communityId == 0) {
             // Noxgram: the iOS header, a new story and a new message on the right, in place of the floating buttons
-            noxStoryItem = menu.addItem(-1201, R.drawable.outline_fab_story_24);
+            final android.graphics.drawable.Drawable noxPlus = context.getResources().getDrawable(R.drawable.menu_add_stories).mutate();
+            noxPlus.setColorFilter(new PorterDuffColorFilter(Theme.isCurrentThemeDark() ? 0xFFFFFFFF : 0xFF000000, PorterDuff.Mode.SRC_IN));
+            final android.graphics.drawable.LayerDrawable noxStoryIcon = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {
+                Theme.createCircleDrawable(dp(36), Theme.isCurrentThemeDark() ? 0xFF262628 : 0xFFFFFFFF),
+                noxPlus
+            });
+            final int plusInset = (dp(36) - dp(24)) / 2;
+            noxStoryIcon.setLayerInset(1, plusInset, plusInset, plusInset, plusInset);
+            noxStoryItem = menu.addItem(-1201, noxStoryIcon);
+            noxStoryItem.noxKeepIconColors = true;
+            if (noxStoryItem.getIconView() != null) {
+                noxStoryItem.getIconView().clearColorFilter();
+            }
             noxStoryItem.setContentDescription(getString(R.string.StoryPrivacyButtonPost));
             noxStoryItem.setOnClickListener(v -> openStoriesRecorder());
             final android.graphics.drawable.Drawable noxPen = context.getResources().getDrawable(R.drawable.msg_edit).mutate();

@@ -113,6 +113,8 @@ public final class NoxIosPalette {
         put(Theme.key_undo_background, 0xF2252527, 0xF2252527);
         put(Theme.key_chats_menuItemText, 0xFF000000, 0xFFFFFFFF);
         put(Theme.key_text_RedRegular, 0xFFFF3B30, 0xFFFF453A);
+        // the segmented tabs of a profile: the chosen one in the text color on its pill, as on iOS
+        put(Theme.key_profile_tabSelectedText, 0xFF000000, 0xFFFFFFFF);
         put(Theme.key_text_RedBold, 0xFFFF3B30, 0xFFFF453A);
 
         // accent

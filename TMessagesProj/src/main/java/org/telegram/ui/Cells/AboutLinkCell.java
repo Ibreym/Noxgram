@@ -133,7 +133,9 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
         valueTextView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
         valueTextView.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         valueTextView.setFocusable(false);
-        container.addView(valueTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.BOTTOM, 18, 0, 18, 10));
+        // Noxgram: iOS order, the small label on top and the text under it
+        valueTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        container.addView(valueTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, 18, 9, 18, 0));
 
         bottomShadow = new FrameLayout(context);
         Drawable shadowDrawable = context.getResources().getDrawable(R.drawable.gradient_bottom).mutate();
@@ -335,12 +337,13 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
     final float SPACE = dp(3f);
     private void drawText(Canvas canvas) {
         canvas.save();
-        canvas.clipRect(dp(18 - 8), dp(8), getWidth() - dp(18), getHeight());
+        final int noxTop = valueTextView.getVisibility() == VISIBLE ? dp(23) : 0;
+        canvas.clipRect(dp(18 - 8), dp(8) + noxTop, getWidth() - dp(18), getHeight());
         canvas.translate(textX = dp(18), 0);
         if (links != null && links.draw(canvas)) {
             invalidate();
         }
-        canvas.translate(0, textY = dp(8));
+        canvas.translate(0, textY = dp(8) + noxTop);
 
         // the paint is shared, its color is the theme's: the text takes this cell's colors for its draw only
         final int themeTextColor = Theme.profile_aboutTextPaint.getColor();

@@ -8251,6 +8251,8 @@ public class ChatActivity extends BaseFragment implements
 
         chatInputBubbleContainer.addView(chatActivityEnterView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM, 7, 0, 7, 0));
         chatInputViewsContainer.noxAttachView = chatActivityEnterView.getAttachButton();
+        chatInputViewsContainer.noxMicView = chatActivityEnterView.getAudioVideoButtonContainer();
+        chatInputViewsContainer.setNoxCircleDrawable(glassBackgroundDrawableFactory.create(chatInputViewsContainer, blurredBackgroundColorProvider));
         chatActivityEnterView.noxAttachDrawn = chatInputViewsContainer::noxOnAttachDrawn;
 
         int chatListIndex = contentView.indexOfChild(chatListView);

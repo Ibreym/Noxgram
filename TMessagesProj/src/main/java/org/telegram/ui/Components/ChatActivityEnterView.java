@@ -4048,7 +4048,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     final int aw = attachButton.getMeasuredWidth(), ah = attachButton.getMeasuredHeight();
                     final int ew = emojiButton.getMeasuredWidth(), eh = emojiButton.getMeasuredHeight();
                     attachButton.layout(el, et + eh - ah, el + aw, et + eh);
-                    emojiButton.layout(al + aw - ew, at + ah - eh, al + aw, at + ah);
+                    emojiButton.layout(al + aw - ew - dp(4), at + ah - eh, al + aw - dp(4), at + ah);
                 }
                 if (!animationParamsX.isEmpty()) {
                     for (int i = 0; i < getChildCount(); i++) {

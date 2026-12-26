@@ -90,7 +90,8 @@ public class TextDetailCell extends FrameLayout implements Theme.Colorable {
         textView.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         textView.setPadding(dp(6), dp(2), dp(6), dp(5));
         // Noxgram: iOS order, the small grey label on top and the text under it
-        final boolean noxIos = !valueMultiline;
+        final boolean noxIos = true;
+        noxStack = valueMultiline;
         if (noxIos) {
             textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
             addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT, horizPadding - 6, 27 - 2, horizPadding - 6, textMultiline ? 8 : 0));
@@ -196,12 +197,30 @@ public class TextDetailCell extends FrameLayout implements Theme.Colorable {
         return super.onTouchEvent(ev);
     }
 
+    // Noxgram: a label of several lines on top, the text under however tall the label is
+    private boolean noxStack;
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         super.onMeasure(
             MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
             multiline ? heightMeasureSpec : MeasureSpec.makeMeasureSpec(dp(60) + (needDivider ? 1 : 0), MeasureSpec.EXACTLY)
         );
+        if (noxStack && valueTextView.getVisibility() != GONE) {
+            final int needed = dp(8) + valueTextView.getMeasuredHeight() - dp(4) + textView.getMeasuredHeight() + dp(6) + (needDivider ? 1 : 0);
+            if (needed > getMeasuredHeight()) {
+                setMeasuredDimension(getMeasuredWidth(), needed);
+            }
+        }
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        super.onLayout(changed, left, top, right, bottom);
+        if (noxStack && valueTextView.getVisibility() != GONE) {
+            final int t = valueTextView.getBottom() - dp(4);
+            textView.layout(textView.getLeft(), t, textView.getRight(), t + textView.getMeasuredHeight());
+        }
     }
 
     public void setTextAndValue(CharSequence text, CharSequence value, boolean divider) {

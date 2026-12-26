@@ -337,6 +337,7 @@ public class ApplicationLoader extends Application {
         if (applicationContext == null) {
             applicationContext = getApplicationContext();
         }
+        AndroidUtilities.noxInstallDefaultFont();
 
         NativeLoader.initNativeLibs(ApplicationLoader.applicationContext);
 
