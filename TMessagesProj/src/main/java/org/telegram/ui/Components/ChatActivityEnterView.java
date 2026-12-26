@@ -3998,8 +3998,31 @@ public class ChatActivityEnterView extends FrameLayout implements
         addView(textFieldContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM, 0, 1, 0, 0));
 
         FrameLayout frameLayout = messageEditTextContainer = new FrameLayout(context) {
+            // Noxgram: the iOS field, the clip in its own circle on the left and the smiley inside the field on the right
+            private int noxAppliedMargin = Integer.MIN_VALUE;
+
+            private boolean noxSwap() {
+                return attachButton != null && emojiButton != null && attachButton.getParent() == this
+                    && attachButton.getVisibility() != GONE && emojiButton.getVisibility() != GONE && !LocaleController.isRTL;
+            }
+
             @Override
             protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                if (messageEditText != null && messageEditText.getLayoutParams() instanceof MarginLayoutParams) {
+                    final MarginLayoutParams lp = (MarginLayoutParams) messageEditText.getLayoutParams();
+                    final boolean swap = noxSwap();
+                    if (lp.leftMargin != noxAppliedMargin) {
+                        // the margin was set again by the composer: ours goes on top of it
+                        noxAppliedMargin = Integer.MIN_VALUE;
+                    }
+                    if (swap && noxAppliedMargin == Integer.MIN_VALUE) {
+                        lp.leftMargin += dp(12);
+                        noxAppliedMargin = lp.leftMargin;
+                    } else if (!swap && noxAppliedMargin != Integer.MIN_VALUE) {
+                        lp.leftMargin -= dp(12);
+                        noxAppliedMargin = Integer.MIN_VALUE;
+                    }
+                }
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec);
                 final int height = Math.max(dp(44), getMeasuredHeight());
                 if (animatorInputFieldHeight.getFactor() > 0) {
@@ -4019,6 +4042,14 @@ public class ChatActivityEnterView extends FrameLayout implements
             @Override
             protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
                 super.onLayout(changed, left, top, right, bottom);
+                if (noxSwap()) {
+                    final int el = emojiButton.getLeft(), et = emojiButton.getTop();
+                    final int al = attachButton.getLeft(), at = attachButton.getTop();
+                    final int aw = attachButton.getMeasuredWidth(), ah = attachButton.getMeasuredHeight();
+                    final int ew = emojiButton.getMeasuredWidth(), eh = emojiButton.getMeasuredHeight();
+                    attachButton.layout(el, et + eh - ah, el + aw, et + eh);
+                    emojiButton.layout(al + aw - ew, at + ah - eh, al + aw, at + ah);
+                }
                 if (!animationParamsX.isEmpty()) {
                     for (int i = 0; i < getChildCount(); i++) {
                         View child = getChildAt(i);
@@ -4215,6 +4246,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
                 @Override
                 public void draw(@NonNull Canvas canvas) {
+                    if (noxAttachDrawn != null) noxAttachDrawn.run();
                     // [DICTATION] hidden under the dictation controls whatever the composer's own attach animations
                     // (a transition resetting its alpha showed it over the ■ / send button while listening)
                     if (dictationButtonsHidden >= 1f) return;
@@ -14893,6 +14925,9 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
         return result;
     }
+
+    /** Noxgram: told each time the clip button draws, so its glass circle follows it. */
+    public Runnable noxAttachDrawn;
 
     public ImageView getAttachButton() {
         return attachButton;

@@ -8250,6 +8250,8 @@ public class ChatActivity extends BaseFragment implements
         checkSendButtonBlockedByTyping(false);
 
         chatInputBubbleContainer.addView(chatActivityEnterView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM, 7, 0, 7, 0));
+        chatInputViewsContainer.noxAttachView = chatActivityEnterView.getAttachButton();
+        chatActivityEnterView.noxAttachDrawn = chatInputViewsContainer::noxOnAttachDrawn;
 
         int chatListIndex = contentView.indexOfChild(chatListView);
         chatListIndex = chatListIndex < 0 ? contentView.getChildCount() : (chatListIndex + 1);
@@ -34102,7 +34104,26 @@ public class ChatActivity extends BaseFragment implements
                 final int bubbleBottom = (int) (chatListView.getY() + v.getTop() + noxCell.getBackgroundDrawableBottom());
                 final int below = bubbleBottom + dp(2) - backgroundPaddings.top;
                 final int above = bubbleTop - dp(2) - containerH + backgroundPaddings.bottom;
-                if (below + containerH <= totalHeight - dp(8)) {
+                boolean noxSandwich = false;
+                if (reactionsLayout != null && reactionsLayout.getParent() == scrimPopupContainerLayout && popupLayout.getParent() == scrimPopupContainerLayout
+                        && popupLayout.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+                    // the reactions over the message and the menu under it, the message shows through the gap between
+                    final int popupTop0 = scrimPopupContainerLayout.getPaddingTop() + dp(50) + reactionsLayout.getMeasuredHeight() - dp(20);
+                    final int gap = bubbleBottom - bubbleTop + dp(8);
+                    final int containerY = bubbleTop - dp(4) - popupTop0;
+                    if (containerY >= minY - dp(16) && containerY + containerH + gap <= totalHeight - dp(8)) {
+                        final LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) popupLayout.getLayoutParams();
+                        lp.topMargin = gap;
+                        popupLayout.setLayoutParams(lp);
+                        scrimPopupContainerLayout.measure(View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(1000), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(1000) + gap, View.MeasureSpec.AT_MOST));
+                        popupY = containerY;
+                        height = scrimPopupContainerLayout.getMeasuredHeight() + dp(48);
+                        noxSandwich = true;
+                    }
+                }
+                if (noxSandwich) {
+                    // placed
+                } else if (below + containerH <= totalHeight - dp(8)) {
                     popupY = below;
                 } else if (above >= minY) {
                     popupY = above;

@@ -284,6 +284,22 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
         tmpRect.inset(0, -dp(7));
         tmpRect.offset(0, blurTop + (int) bubbleInputTranlationY);
 
+        // Noxgram: the clip in its own glass circle on the left of the field, as on iOS
+        final float noxA = noxAttachFactor();
+        if (noxA > 0 && drawInputBackground) {
+            final float cx = noxAttachCenterX();
+            final int pad = dp(7), r = dp(22);
+            final int bottom = tmpRect.bottom;
+            noxCircleRect.set(Math.round(cx - r - pad), bottom - 2 * r - 2 * pad, Math.round(cx + r + pad), bottom);
+            final int fieldLeft = Math.round(cx + r + dp(6)) - pad;
+            tmpRect.left = Math.round(tmpRect.left + (Math.max(tmpRect.left, fieldLeft) - tmpRect.left) * noxA);
+            final int alpha0 = (int) (inputBubbleBaseAlpha * inputBubbleExtraAlpha);
+            blurredBackgroundDrawable.setAlpha((int) (alpha0 * noxA));
+            blurredBackgroundDrawable.setBounds(noxCircleRect);
+            blurredBackgroundDrawable.draw(canvas);
+            blurredBackgroundDrawable.setAlpha(alpha0);
+        }
+
         blurredBackgroundDrawable.setBounds(tmpRect);
         if (drawInputBackground)
             blurredBackgroundDrawable.draw(canvas);
@@ -342,6 +358,48 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
     public void setInputBubbleTranslationY(float translationY) {
         this.bubbleInputTranlationY = translationY;
         invalidate();
+    }
+
+    /** Noxgram: the composer's clip button, drawn in its own circle when it stands on the left. */
+    public View noxAttachView;
+    private final Rect noxCircleRect = new Rect();
+    private final int[] noxLoc = new int[2];
+    private final int[] noxSelfLoc = new int[2];
+
+    private float noxLastCx = Float.NaN, noxLastA = -1;
+
+    public void noxOnAttachDrawn() {
+        final float a = noxAttachFactor();
+        final float cx = a > 0 ? noxAttachCenterX() : 0;
+        if (a != noxLastA || cx != noxLastCx) {
+            noxLastA = a;
+            noxLastCx = cx;
+            invalidate();
+        }
+    }
+
+    private float noxAttachFactor() {
+        final View v = noxAttachView;
+        if (v == null || v.getVisibility() != VISIBLE || !v.isAttachedToWindow() || v.getWidth() == 0) {
+            return 0;
+        }
+        View p = v;
+        float a = 1f;
+        while (p != null && p != this) {
+            if (p.getVisibility() != VISIBLE) return 0;
+            a *= p.getAlpha();
+            p = p.getParent() instanceof View ? (View) p.getParent() : null;
+        }
+        if (p == null) return 0;
+        v.getLocationInWindow(noxLoc);
+        getLocationInWindow(noxSelfLoc);
+        // only while it is the leftmost button (the composer puts it there)
+        if (noxLoc[0] - noxSelfLoc[0] > getWidth() / 3) return 0;
+        return Math.max(0, Math.min(1, a));
+    }
+
+    private float noxAttachCenterX() {
+        return noxLoc[0] - noxSelfLoc[0] + noxAttachView.getWidth() / 2f;
     }
 
     private int inputBubbleBaseAlpha = 255;

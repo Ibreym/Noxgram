@@ -3383,6 +3383,23 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 noxComposeItem.getIconView().clearColorFilter();
             }
             noxComposeItem.setContentDescription(getString(R.string.NewMessageTitle));
+
+            final boolean ru = "ru".equals(LocaleController.getInstance().getCurrentLocale().getLanguage());
+            noxEditButton = new TextView(context);
+            noxEditButton.setText(ru ? "Изм." : getString(R.string.Edit));
+            noxEditButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            noxEditButton.setTypeface(AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_MEDIUM));
+            noxEditButton.setGravity(Gravity.CENTER);
+            noxEditButton.setPadding(dp(16), 0, dp(16), 0);
+            noxEditButton.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
+            noxEditButton.setBackground(Theme.createSimpleSelectorRoundRectDrawable(dp(22),
+                Theme.isCurrentThemeDark() ? 0xFF262628 : 0xFFFFFFFF,
+                Theme.isCurrentThemeDark() ? 0xFF3A3A3C : 0xFFE5E5EA));
+            noxEditButton.setOnClickListener(v -> {
+                getContactsController().loadGlobalPrivacySetting();
+                showItemOptions();
+            });
+            actionBar.addView(noxEditButton, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 44, Gravity.LEFT | Gravity.BOTTOM, 12, 0, 0, 6));
             noxComposeItem.setOnClickListener(v -> {
                 if (MessagesController.getInstance(currentAccount).isFrozen()) {
                     AccountFrozenAlert.show(currentAccount);
@@ -13574,7 +13591,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void showItemOptions() {
-        ItemOptions io = ItemOptions.makeOptions(this, optionsItem);
+        ItemOptions io = ItemOptions.makeOptions(this, noxEditButton != null ? noxEditButton : optionsItem);
         io.setColors(getThemedColor(Theme.key_actionBarDefaultTitle), getThemedColor(Theme.key_actionBarDefaultTitle));
         io.setDimAlpha(0x08);
 
@@ -14056,7 +14073,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final float factor2 = 1f - getRightSlidingProgress();
         final float factor3 = 1f - animatorDoneButtonVisible.getFloatValue();
         final float factor = factor1 * factor2 * factor3;
-        FragmentFloatingButton.setAnimatedVisibility(optionsItem, factor);
+        // Noxgram: in the iOS header the options open from "Edit" on the left, the menu button is not shown
+        FragmentFloatingButton.setAnimatedVisibility(optionsItem, noxEditButton != null ? 0 : factor);
+        FragmentFloatingButton.setAnimatedVisibility(noxEditButton, factor);
+        FragmentFloatingButton.setAnimatedVisibility(noxStoryItem, factor);
+        FragmentFloatingButton.setAnimatedVisibility(noxComposeItem, factor);
     }
 
     private void checkUi_itemPasscodeVisibility() {
@@ -14455,6 +14476,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private int lastLogoDrawableColor;
     private ActionBarMenuItem noxStoryItem, noxComposeItem;
+    private TextView noxEditButton;
 
     @Override
     public int getThemedColor(int key) {
