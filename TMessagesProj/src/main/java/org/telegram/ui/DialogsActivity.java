@@ -1704,39 +1704,37 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         // the pinned chats' grey too, up under the header
         private final Paint noxPinPaint = new Paint();
 
-        /** The list is at its top and starts with a pinned chat or the archive. */
-        public boolean noxStartsWithPinned() {
-            if (canScrollVertically(-1) || rightFragmentOpenedProgress > 0) {
-                return false;
+        /** The row under the header: the topmost one still showing below the list's top padding. */
+        private DialogCell noxTopCell() {
+            if (rightFragmentOpenedProgress > 0) {
+                return null;
             }
+            final float edge = getPaddingTop() + 1;
             View top = null;
             for (int i = 0, n = getChildCount(); i < n; i++) {
                 final View child = getChildAt(i);
-                if (child instanceof DialogCell && child.getVisibility() == View.VISIBLE && (top == null || child.getY() < top.getY())) {
+                if (child.getVisibility() != View.VISIBLE || child.getY() + child.getHeight() <= edge) {
+                    continue; // scrolled up under the header, or the hidden archive above the list
+                }
+                if (top == null || child.getY() < top.getY()) {
                     top = child;
                 }
             }
-            return top instanceof DialogCell && (((DialogCell) top).getIsPinned() || ((DialogCell) top).isFolderCell());
+            return top instanceof DialogCell ? (DialogCell) top : null;
+        }
+
+        /** The row right under the header is a pinned chat or the archive. */
+        public boolean noxStartsWithPinned() {
+            final DialogCell cell = noxTopCell();
+            return cell != null && (cell.getIsPinned() || cell.isFolderCell());
         }
 
         private void noxDrawPinnedTop(Canvas canvas) {
-            if (canScrollVertically(-1) || rightFragmentOpenedProgress > 0) {
+            final DialogCell cell = noxTopCell();
+            if (cell == null || !cell.getIsPinned() && !cell.isFolderCell()) {
                 return;
             }
-            View top = null;
-            for (int i = 0, n = getChildCount(); i < n; i++) {
-                final View child = getChildAt(i);
-                if (child instanceof DialogCell && child.getVisibility() == View.VISIBLE && (top == null || child.getY() < top.getY())) {
-                    top = child;
-                }
-            }
-            if (!(top instanceof DialogCell)) {
-                return;
-            }
-            final DialogCell cell = (DialogCell) top;
-            if (!cell.getIsPinned() && !cell.isFolderCell()) {
-                return;
-            }
+            final View top = cell;
             final float bottom = top.getY() + 1;
             if (bottom <= 0) {
                 return;

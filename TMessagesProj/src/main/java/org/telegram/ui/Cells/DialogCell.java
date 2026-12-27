@@ -644,6 +644,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private boolean drawReorder;
     private boolean drawPinBackground;
     private boolean drawPin;
+    private Drawable noxPinDrawable;
+    private int noxPinColor;
     private boolean drawPinForced;
     private int pinTop;
     private int pinLeft;
@@ -4103,7 +4105,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         canvas.save();
         canvas.translate(0, -rightFragmentOffset * rightFragmentOpenedProgress);
         if (currentDialogFolderId != 0 && (!SharedConfig.archiveHidden || archiveBackgroundProgress != 0)) {
-            Theme.dialogs_pinnedPaint.setColor(AndroidUtilities.getOffsetColor(0, Theme.getColor(Theme.key_chats_pinnedOverlay, resourcesProvider), archiveBackgroundProgress, 1.0f));
+            Theme.dialogs_pinnedPaint.setColor(Theme.getColor(Theme.key_chats_pinnedOverlay, resourcesProvider));
             Theme.dialogs_pinnedPaint.setAlpha((int) (Theme.dialogs_pinnedPaint.getAlpha() * (1f - rightFragmentOpenedProgress)));
             canvas.drawRect(-xOffset, 0, getMeasuredWidth(), getMeasuredHeight() - translateY, Theme.dialogs_pinnedPaint); // Noxgram: iOS grey pinned rows
         } else if (getIsPinned() || drawPinBackground) {
@@ -4710,10 +4712,24 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 canvas.restore();
             } else if (getIsPinned() && currentDialogFolderId == 0 && !drawReorder) {
                 // Noxgram: the iOS pin under the time, where the unread count would be
-                Theme.dialogs_pinnedDrawable.setAlpha((int) ((1.0f - reorderIconProgress) * 255));
-                setDrawableBounds(Theme.dialogs_pinnedDrawable, pinLeft, pinTop);
-                Theme.dialogs_pinnedDrawable.draw(canvas);
-                Theme.dialogs_pinnedDrawable.setAlpha(255);
+                if (noxPinDrawable == null) {
+                    noxPinDrawable = ContextCompat.getDrawable(getContext(), R.drawable.msg_pin_filled).mutate();
+                }
+                final int pinColor = Theme.getColor(Theme.key_chats_pinnedIcon, resourcesProvider);
+                if (noxPinColor != pinColor) {
+                    noxPinColor = pinColor;
+                    noxPinDrawable.setColorFilter(new PorterDuffColorFilter(pinColor, PorterDuff.Mode.SRC_IN));
+                }
+                // a plain filled pin, tilted as on iOS, centered where the round one was
+                final int size = dp(20);
+                final int cx = pinLeft + Theme.dialogs_pinnedDrawable.getIntrinsicWidth() / 2;
+                final int cy = pinTop + Theme.dialogs_pinnedDrawable.getIntrinsicHeight() / 2;
+                noxPinDrawable.setBounds(cx - size / 2, cy - size / 2, cx + size / 2, cy + size / 2);
+                noxPinDrawable.setAlpha((int) ((1.0f - reorderIconProgress) * 255));
+                canvas.save();
+                canvas.rotate(45, cx, cy);
+                noxPinDrawable.draw(canvas);
+                canvas.restore();
             }
 
             if (drawGramTransfer) {
