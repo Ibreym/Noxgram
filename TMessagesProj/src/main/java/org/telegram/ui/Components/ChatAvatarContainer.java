@@ -1817,21 +1817,29 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         return Math.max(0, d.getIntrinsicWidth()) + dp(4);
     }
 
-    private static float noxTextWidth(SimpleTextView view) {
-        final CharSequence text = view.getText();
-        return text == null ? 0 : view.getPaint().measureText(text, 0, text.length());
+    // the line as laid out (emoji and spans at their real width), the icons shown beside it: what the view draws
+    private static float noxContentWidth(SimpleTextView view) {
+        if (view == null || view.getVisibility() == GONE) {
+            return 0;
+        }
+        float width = view.getTextWidth();
+        if (width <= 0) {
+            final CharSequence text = view.getText();
+            width = text == null ? 0 : view.getPaint().measureText(text, 0, text.length());
+        }
+        width += noxDrawableWidth(view.getLeftDrawable());
+        if (view.getRightDrawableOutside()) {
+            width += noxDrawableWidth(view.getRightDrawable()) + noxDrawableWidth(view.getRightDrawable2());
+        }
+        return width;
     }
 
-    // the widths as drawn: the letters plus the icons shown, never the view's own width
     private float noxTitleWidth() {
-        return noxTextWidth(titleTextView) + noxDrawableWidth(titleTextView.getLeftDrawable()) + noxDrawableWidth(titleTextView.getRightDrawable()) + noxDrawableWidth(titleTextView.getRightDrawable2());
+        return noxContentWidth(titleTextView);
     }
 
     private float noxSubtitleWidth() {
-        if (subtitleTextView != null && subtitleTextView.getVisibility() != GONE) {
-            return noxTextWidth(subtitleTextView) + noxDrawableWidth(subtitleTextView.getLeftDrawable());
-        }
-        return 0;
+        return noxContentWidth(subtitleTextView);
     }
 
     public int getVisualWidth() {

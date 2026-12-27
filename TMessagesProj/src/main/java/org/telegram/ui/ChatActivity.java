@@ -1443,7 +1443,7 @@ public class ChatActivity extends BaseFragment implements
                     attachItem.setVisibility(View.GONE);
                 }
                 if (headerItem != null) {
-                    headerItem.setVisibility(View.VISIBLE);
+                    headerItem.setVisibility(noxSavedHeader ? View.GONE : View.VISIBLE);
                 }
                 if (otherIcon != null) {
                     otherIcon.setIconVisible(false);
@@ -2175,7 +2175,7 @@ public class ChatActivity extends BaseFragment implements
         public void onUpdateSlowModeButton(View button, boolean show, CharSequence time) {
             showSlowModeHint(button, show, time);
             if (headerItem != null && headerItem.getVisibility() != View.VISIBLE) {
-                headerItem.setVisibility(View.VISIBLE);
+                headerItem.setVisibility(noxSavedHeader ? View.GONE : View.VISIBLE);
                 if (attachItem != null) {
                     attachItem.setVisibility(View.GONE);
                 }
@@ -2273,7 +2273,7 @@ public class ChatActivity extends BaseFragment implements
                 return;
             }
             if (headerItem != null) {
-                headerItem.setVisibility(View.VISIBLE);
+                headerItem.setVisibility(noxSavedHeader ? View.GONE : View.VISIBLE);
             }
             if (attachItem != null) {
                 attachItem.setVisibility(View.GONE);
@@ -29555,7 +29555,7 @@ public class ChatActivity extends BaseFragment implements
                     otherIcon.setIconVisible(false);
                 }
                 if (headerItem != null) {
-                    headerItem.setVisibility(View.VISIBLE);
+                    headerItem.setVisibility(noxSavedHeader ? View.GONE : View.VISIBLE);
                 }
             } else {
                 if (botUser != null && currentUser != null && currentUser.bot || currentUser != null && currentUser.id == UserObject.VERIFY || chatMode == MODE_SAVED && getSavedDialogId() != getUserConfig().getClientUserId()) {
@@ -40406,7 +40406,7 @@ public class ChatActivity extends BaseFragment implements
                 }
             } else {
                 if (headerItem != null) {
-                    headerItem.setVisibility(View.VISIBLE);
+                    headerItem.setVisibility(noxSavedHeader ? View.GONE : View.VISIBLE);
                 }
                 if (audioCallIconItem != null && showAudioCallAsIcon) {
                     audioCallIconItem.setVisibility(noxIosHeader ? View.GONE : View.VISIBLE);
@@ -49301,11 +49301,24 @@ public class ChatActivity extends BaseFragment implements
      */
     private boolean noxIosHeader;
 
+    private boolean noxSavedHeader;
+
     private void noxSetupIosHeader(Context context) {
         if (headerItem == null || avatarContainer == null || inPreviewMode || inBubbleMode || isInsideContainer || chatMode != 0) {
             return;
         }
-        if (currentUser == null && currentChat == null || currentUser != null && (currentUser.self || UserObject.isReplyUser(currentUser))) {
+        if (currentUser != null && currentUser.self) {
+            // Saved Messages, as on iOS: the name alone in the middle pill, only the search on the right
+            noxSavedHeader = true;
+            headerItem.setVisibility(View.GONE);
+            avatarContainer.allowDrawStories = false;
+            actionBar.setChatAvatarContainer(avatarContainer);
+            avatarContainer.setActionBar(actionBar);
+            avatarContainer.setNoxIosHeader(true);
+            noxIosHeader = true;
+            return;
+        }
+        if (currentUser == null && currentChat == null || currentUser != null && UserObject.isReplyUser(currentUser)) {
             return;
         }
         final AvatarDrawable drawable = new AvatarDrawable();

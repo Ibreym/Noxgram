@@ -1014,6 +1014,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
                 actionBarDefaultPaint.setColor(androidx.core.graphics.ColorUtils.blendARGB(
                     getThemedColor(Theme.key_windowBackgroundWhite), getThemedColor(Theme.key_chats_pinnedOverlay), noxHeaderGrey));
+                // the header has no ground of its own here (the screen's black shows through): paint the grey under it
+                if (noxHeaderGrey > 0 && !inPreviewMode && searchAnimationProgress == 0 && progressToActionMode == 0) {
+                    noxHeaderPaint.setColor(getThemedColor(Theme.key_chats_pinnedOverlay));
+                    noxHeaderPaint.setAlpha((int) (255 * noxHeaderGrey));
+                    canvas.drawRect(0, 0, getMeasuredWidth(), top + actionBarHeight, noxHeaderPaint);
+                }
             }
             float storiesAlpha = 1f;
             if (whiteActionBar) {
@@ -14547,6 +14553,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private ActionBarMenuItem noxStoryItem, noxComposeItem;
     private TextView noxEditButton;
     private float noxHeaderGrey;
+    private final Paint noxHeaderPaint = new Paint();
 
     @Override
     public int getThemedColor(int key) {
