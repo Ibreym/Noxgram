@@ -3442,7 +3442,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
             noxStoryItem.setContentDescription(getString(R.string.StoryPrivacyButtonPost));
             noxStoryItem.setOnClickListener(v -> openStoriesRecorder());
-            final android.graphics.drawable.Drawable noxPen = context.getResources().getDrawable(R.drawable.msg_edit).mutate();
+            final android.graphics.drawable.Drawable noxPen = context.getResources().getDrawable(R.drawable.nox_compose).mutate();
             noxPen.setColorFilter(new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN));
             final android.graphics.drawable.LayerDrawable noxComposeIcon = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {
                 Theme.createCircleDrawable(dp(36), Theme.getColor(Theme.key_chats_actionBackground)),

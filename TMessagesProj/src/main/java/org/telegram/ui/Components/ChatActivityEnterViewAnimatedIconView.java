@@ -20,6 +20,7 @@ public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
 
     private boolean formatMode;
     private Drawable formatDrawable;
+    private Drawable noxStickerDrawable;
     private final AnimatedFloat formatProgress = new AnimatedFloat(this, 0, 320, CubicBezierInterpolator.EASE_OUT_QUINT);
 
     private final Map<TransitState, RLottieDrawable> stateMap = new HashMap<TransitState, RLottieDrawable>() {
@@ -121,7 +122,18 @@ public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
             }
             final float s = 0.4f + 0.6f * (1f - p);
             canvas.scale(s, s, cx, cy);
-            super.onDraw(canvas);
+            if (currentState == State.SMILE && animatingState == null) {
+                // Noxgram: the emoji button at rest is the iOS sticker icon
+                if (noxStickerDrawable == null) {
+                    noxStickerDrawable = getContext().getResources().getDrawable(R.drawable.nox_input_sticker).mutate();
+                }
+                final int w = noxStickerDrawable.getIntrinsicWidth() / 2, h = noxStickerDrawable.getIntrinsicHeight() / 2;
+                noxStickerDrawable.setBounds((int) cx - w, (int) cy - h, (int) cx + w, (int) cy + h);
+                noxStickerDrawable.setColorFilter(getColorFilter());
+                noxStickerDrawable.draw(canvas);
+            } else {
+                super.onDraw(canvas);
+            }
             canvas.restore();
         }
         if (p > 0) {
