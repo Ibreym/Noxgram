@@ -419,7 +419,19 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     }
 
     @Override
+    public void onDescendantInvalidated(@NonNull View child, @NonNull View target) {
+        super.onDescendantInvalidated(child, target);
+        // Noxgram: a new status redraws only its own view; draw this one too, to center it again
+        if (noxIosHeader && (child == titleTextView || child == subtitleTextView)) {
+            invalidate();
+        }
+    }
+
+    @Override
     protected void dispatchDraw(Canvas canvas) {
+        if (noxIosHeader) {
+            noxCenterTexts();
+        }
         canvas.save();
         final float s = bounce.getScale(.02f);
         canvas.scale(s, s, getPivotX(), getHeight() - ActionBar.getCurrentActionBarHeight() / 2f);
@@ -820,17 +832,11 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         int l = leftPadding + (hasVisibleAvatar() ? dp(glassMode ? 49.66f : 55) : dp(glassMode ? 13 : 1)) + rightAvatarPadding;
         int titleL = l, subtitleL = l;
         if (noxIosHeader) {
-            // centered, one under the other
-            final float titleW = noxTitleWidth();
-            final float subtitleW = noxSubtitleWidth();
-            final float blockW = Math.max(titleW, subtitleW);
-            titleL = l + Math.round((blockW - titleW) / 2f);
-            subtitleL = l + Math.round((blockW - subtitleW) / 2f);
-            final int visual = getVisualWidth();
-            if (visual != noxLastVisualWidth) {
-                noxLastVisualWidth = visual;
-                post(() -> { checkActionBar(true); if (actionBar != null) actionBar.invalidate(); });
-            }
+            // both at the same place; each frame they are moved to be centered on one fixed point (noxCenterTexts),
+            // so a status that changes later (online, typing, members) stays in the middle of the pill
+            final int available = Math.max(titleTextView.getMeasuredWidth(), subtitleTextView != null ? subtitleTextView.getMeasuredWidth() : 0);
+            noxCenterX = l + available / 2f;
+            noxTextsLeft = l;
         }
         SimpleTextView titleTextLargerCopyView = this.titleTextLargerCopyView.get();
         if (getSubtitleTextView().getVisibility() != GONE) {
@@ -1808,6 +1814,33 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
 
     // Noxgram: the widths as drawn (the text's own line plus the icons shown), for the pill that wraps them
     private int noxLastVisualWidth = -1;
+    private float noxCenterX;
+    private int noxTextsLeft;
+
+    /** In this view's coordinates, the point the name and the status are centered on: the bar puts it in the pill's middle. */
+    public float getNoxCenterX() {
+        return noxCenterX;
+    }
+
+    private void noxCenterTexts() {
+        final float titleTx = Math.round(noxCenterX - noxTextsLeft - noxTitleWidth() / 2f);
+        if (titleTextView.getTranslationX() != titleTx) {
+            titleTextView.setTranslationX(titleTx);
+        }
+        if (subtitleTextView != null) {
+            final float subtitleTx = Math.round(noxCenterX - noxTextsLeft - noxSubtitleWidth() / 2f);
+            if (subtitleTextView.getTranslationX() != subtitleTx) {
+                subtitleTextView.setTranslationX(subtitleTx);
+            }
+        }
+        final int visual = getVisualWidth();
+        if (visual != noxLastVisualWidth) {
+            noxLastVisualWidth = visual;
+            if (actionBar != null) {
+                actionBar.invalidate();
+            }
+        }
+    }
 
     private static float noxDrawableWidth(android.graphics.drawable.Drawable d) {
         if (d == null) return 0;

@@ -2524,7 +2524,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                     left = (rightDefault + leftDefault - width) / 2;
                     right = left + width;
 
-                    final float translationX = left
+                    final float translationX = noxHeader
+                            // Noxgram: the point the name and the status are centered on goes to the pill's middle
+                            ? (left + right) / 2f - ((MarginLayoutParams) (chatAvatarContainer.getLayoutParams())).leftMargin - chatAvatarContainer.getNoxCenterX()
+                            : left
                             - ((MarginLayoutParams)(chatAvatarContainer.getLayoutParams())).leftMargin
                             - chatAvatarContainer.getLeftPadding()
                             + p + dp(3);
