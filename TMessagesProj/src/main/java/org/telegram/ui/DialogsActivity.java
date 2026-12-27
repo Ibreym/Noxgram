@@ -4073,6 +4073,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         });
 
         ContentView contentView = new ContentView(context);
+        if (folderId != 0 || communityId != 0) {
+            // Noxgram: the archive opens on its own, not among the tabs: as black as the chat list, as on iOS
+            contentView.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
+        }
         fragmentView = contentView;
 
         final PointF tmpPoint = new PointF();
