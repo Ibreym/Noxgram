@@ -2517,7 +2517,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 final int widthDefault = rightDefault - leftDefault;
                 final int left, right;
                 if (chatAvatarContainer != null) {
-                    final int width = lerp(Math.min(widthDefault, (int) animatorAvatarContainerWidth.getFactor() + p * 2), widthDefault, Math.max(searchFactor, actionModeFactor));
+                    final boolean noxHeader = chatAvatarContainer.isNoxIosHeader();
+                    // Noxgram: the iOS pill wraps the name and the status as they are drawn now
+                    final int contentWidth = noxHeader ? chatAvatarContainer.getVisualWidth() : (int) animatorAvatarContainerWidth.getFactor();
+                    final int width = lerp(Math.min(widthDefault, contentWidth + p * 2), widthDefault, Math.max(searchFactor, actionModeFactor));
                     left = (rightDefault + leftDefault - width) / 2;
                     right = left + width;
 

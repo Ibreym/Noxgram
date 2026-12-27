@@ -115,6 +115,9 @@ public final class NoxIosPalette {
         put(Theme.key_text_RedRegular, 0xFFFF3B30, 0xFFFF453A);
         // the segmented tabs of a profile: the chosen one in the text color on its pill, as on iOS
         put(Theme.key_profile_tabSelectedText, 0xFF000000, 0xFFFFFFFF);
+        // pinned chats on a grey ground, the archive a grey circle, as on iOS
+        put(Theme.key_chats_pinnedOverlay, 0xFFF2F2F7, 0xFF1C1C1E);
+        putAll(0xFFB6B6BB, 0xFF5E5E62, Theme.key_avatar_backgroundArchived, Theme.key_avatar_backgroundArchivedHidden);
         put(Theme.key_text_RedBold, 0xFFFF3B30, 0xFFFF453A);
 
         // accent

@@ -49310,7 +49310,7 @@ public class ChatActivity extends BaseFragment implements
         }
         final AvatarDrawable drawable = new AvatarDrawable();
         final BackupImageView avatar = new BackupImageView(context);
-        avatar.setRoundRadius(dp(18));
+        avatar.setRoundRadius(dp(21.5f));
         if (currentUser != null) {
             drawable.setInfo(currentAccount, currentUser);
             avatar.setForUserOrChat(currentUser, drawable);
@@ -49319,7 +49319,9 @@ public class ChatActivity extends BaseFragment implements
             avatar.setForUserOrChat(currentChat, drawable);
         }
         avatar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        headerItem.addView(avatar, LayoutHelper.createFrame(36, 36, Gravity.CENTER));
+        // almost the whole glass circle, as on iOS only a thin rim of glass around it
+        headerItem.setClipChildren(false);
+        headerItem.addView(avatar, LayoutHelper.createFrame(43, 43, Gravity.CENTER));
         headerItem.getIconView().setAlpha(0f);
         avatarContainer.allowDrawStories = false;
         avatarContainer.setNoxIosHeader(true);

@@ -1683,6 +1683,36 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     public class DialogsRecyclerView extends BlurredRecyclerView implements StoriesListPlaceProvider.ClippedView {
 
+        // Noxgram: as on iOS, while the list starts with pinned chats (or the archive) the space above them is
+        // the pinned chats' grey too, up under the header
+        private final Paint noxPinPaint = new Paint();
+
+        private void noxDrawPinnedTop(Canvas canvas) {
+            if (canScrollVertically(-1) || rightFragmentOpenedProgress > 0) {
+                return;
+            }
+            View top = null;
+            for (int i = 0, n = getChildCount(); i < n; i++) {
+                final View child = getChildAt(i);
+                if (child instanceof DialogCell && child.getVisibility() == View.VISIBLE && (top == null || child.getY() < top.getY())) {
+                    top = child;
+                }
+            }
+            if (!(top instanceof DialogCell)) {
+                return;
+            }
+            final DialogCell cell = (DialogCell) top;
+            if (!cell.getIsPinned() && !cell.isFolderCell()) {
+                return;
+            }
+            final float bottom = top.getY() + 1;
+            if (bottom <= 0) {
+                return;
+            }
+            noxPinPaint.setColor(getThemedColor(Theme.key_chats_pinnedOverlay));
+            canvas.drawRect(0, 0, getWidth(), bottom, noxPinPaint);
+        }
+
         public boolean updateDialogsOnNextDraw;
         private boolean firstLayout = true;
         private boolean ignoreLayout;
@@ -1781,6 +1811,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         protected void dispatchDraw(Canvas canvas) {
+            noxDrawPinnedTop(canvas);
             canvas.save();
             if (rightFragmentOpenedProgress > 0) {
                 canvas.clipRect(0, 0, AndroidUtilities.lerp(getMeasuredWidth(), dp(RightSlidingDialogContainer.getRightPaddingSize()), rightFragmentOpenedProgress), getMeasuredHeight());

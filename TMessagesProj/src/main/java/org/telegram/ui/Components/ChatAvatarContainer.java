@@ -829,7 +829,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             final int visual = getVisualWidth();
             if (visual != noxLastVisualWidth) {
                 noxLastVisualWidth = visual;
-                post(() -> checkActionBar(true));
+                post(() -> { checkActionBar(true); if (actionBar != null) actionBar.invalidate(); });
             }
         }
         SimpleTextView titleTextLargerCopyView = this.titleTextLargerCopyView.get();
@@ -1809,13 +1809,27 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     // Noxgram: the widths as drawn (the text's own line plus the icons shown), for the pill that wraps them
     private int noxLastVisualWidth = -1;
 
+    private static float noxDrawableWidth(android.graphics.drawable.Drawable d) {
+        if (d == null) return 0;
+        if (d instanceof AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable && ((AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable) d).getDrawable() == null) {
+            return 0; // no emoji status: set, but draws nothing
+        }
+        return Math.max(0, d.getIntrinsicWidth()) + dp(4);
+    }
+
+    private static float noxTextWidth(SimpleTextView view) {
+        final CharSequence text = view.getText();
+        return text == null ? 0 : view.getPaint().measureText(text, 0, text.length());
+    }
+
+    // the widths as drawn: the letters plus the icons shown, never the view's own width
     private float noxTitleWidth() {
-        return titleTextView.getTextWidth() + (titleTextView.getRightDrawable() != null || titleTextView.getLeftDrawable() != null ? titleTextView.getSideDrawablesSize() : 0);
+        return noxTextWidth(titleTextView) + noxDrawableWidth(titleTextView.getLeftDrawable()) + noxDrawableWidth(titleTextView.getRightDrawable()) + noxDrawableWidth(titleTextView.getRightDrawable2());
     }
 
     private float noxSubtitleWidth() {
         if (subtitleTextView != null && subtitleTextView.getVisibility() != GONE) {
-            return subtitleTextView.getTextWidth();
+            return noxTextWidth(subtitleTextView) + noxDrawableWidth(subtitleTextView.getLeftDrawable());
         }
         return 0;
     }
@@ -1823,7 +1837,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     public int getVisualWidth() {
         float width = 0;
         if (noxIosHeader) {
-            return (int) (Math.max(noxTitleWidth(), noxSubtitleWidth()) + dp(28));
+            return (int) (Math.max(noxTitleWidth(), noxSubtitleWidth()) + dp(32));
         }
 
         if (titleTextView != null) {
