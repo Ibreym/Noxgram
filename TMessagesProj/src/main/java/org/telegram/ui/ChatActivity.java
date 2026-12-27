@@ -49324,6 +49324,9 @@ public class ChatActivity extends BaseFragment implements
         headerItem.addView(avatar, LayoutHelper.createFrame(43, 43, Gravity.CENTER));
         headerItem.getIconView().setAlpha(0f);
         avatarContainer.allowDrawStories = false;
+        // the bar sizes its title pill by the name and the status only when it knows the container
+        actionBar.setChatAvatarContainer(avatarContainer);
+        avatarContainer.setActionBar(actionBar);
         avatarContainer.setNoxIosHeader(true);
         // the call goes to the menu, as on iOS only the avatar stays on the right
         noxIosHeader = true;

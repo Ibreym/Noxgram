@@ -1004,6 +1004,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 top = getActionBarTop();
             }
             rightSlidingDialogContainer.setCurrentTop(top + actionBarHeight);
+            // Noxgram: as on iOS the header takes the pinned chats' grey while the list starts with them
+            if (viewPages != null && viewPages[0] != null && viewPages[0].listView != null && initialDialogsType == DIALOGS_TYPE_DEFAULT && folderId == 0) {
+                final boolean pinnedTop = viewPages[0].listView.noxStartsWithPinned();
+                final float target = pinnedTop ? 1f : 0f;
+                if (noxHeaderGrey != target) {
+                    noxHeaderGrey = Math.abs(target - noxHeaderGrey) < 0.05f ? target : noxHeaderGrey + (target - noxHeaderGrey) * 0.25f;
+                    invalidate();
+                }
+                actionBarDefaultPaint.setColor(androidx.core.graphics.ColorUtils.blendARGB(
+                    getThemedColor(Theme.key_windowBackgroundWhite), getThemedColor(Theme.key_chats_pinnedOverlay), noxHeaderGrey));
+            }
             float storiesAlpha = 1f;
             if (whiteActionBar) {
                 if (searchAnimationProgress == 1f) {
@@ -1686,6 +1697,21 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         // Noxgram: as on iOS, while the list starts with pinned chats (or the archive) the space above them is
         // the pinned chats' grey too, up under the header
         private final Paint noxPinPaint = new Paint();
+
+        /** The list is at its top and starts with a pinned chat or the archive. */
+        public boolean noxStartsWithPinned() {
+            if (canScrollVertically(-1) || rightFragmentOpenedProgress > 0) {
+                return false;
+            }
+            View top = null;
+            for (int i = 0, n = getChildCount(); i < n; i++) {
+                final View child = getChildAt(i);
+                if (child instanceof DialogCell && child.getVisibility() == View.VISIBLE && (top == null || child.getY() < top.getY())) {
+                    top = child;
+                }
+            }
+            return top instanceof DialogCell && (((DialogCell) top).getIsPinned() || ((DialogCell) top).isFolderCell());
+        }
 
         private void noxDrawPinnedTop(Canvas canvas) {
             if (canScrollVertically(-1) || rightFragmentOpenedProgress > 0) {
@@ -14520,6 +14546,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private int lastLogoDrawableColor;
     private ActionBarMenuItem noxStoryItem, noxComposeItem;
     private TextView noxEditButton;
+    private float noxHeaderGrey;
 
     @Override
     public int getThemedColor(int key) {
