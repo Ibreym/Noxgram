@@ -2867,7 +2867,7 @@ public class LocaleController {
         try {
             date *= 1000;
             if (Math.abs(System.currentTimeMillis() - date) >= 31536000000L) {
-                return getInstance().getFormatterYear().format(new Date(date));
+                return noxNumericDate(date, "ddMMyy"); // Noxgram: as on iOS, 20.12.25
             } else {
                 Calendar rightNow = Calendar.getInstance();
                 int day = rightNow.get(Calendar.DAY_OF_YEAR);
@@ -2880,7 +2880,7 @@ public class LocaleController {
                 } else if (dayDiff > -7 && dayDiff <= -1) {
                     return getInstance().getFormatterWeek().format(new Date(date));
                 } else {
-                    return getInstance().getFormatterDayMonth().format(new Date(date));
+                    return noxNumericDate(date, "ddMM"); // Noxgram: as on iOS, 20.12
                 }
             }
         } catch (Exception e) {
@@ -2888,6 +2888,26 @@ public class LocaleController {
         }
         return "LOC_ERR";
     }
+
+    /** Noxgram: the date in digits, ordered as the language writes it (20.12 in Russian, 12/20 in English). */
+    private static String noxNumericDate(long date, String skeleton) {
+        Locale locale = getInstance().currentLocale;
+        if (locale == null) {
+            locale = Locale.getDefault();
+        }
+        final String key = locale + "|" + skeleton;
+        java.text.SimpleDateFormat format;
+        synchronized (noxDateFormats) {
+            format = noxDateFormats.get(key);
+            if (format == null) {
+                format = new java.text.SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton), locale);
+                noxDateFormats.put(key, format);
+            }
+            return format.format(new Date(date));
+        }
+    }
+
+    private static final java.util.HashMap<String, java.text.SimpleDateFormat> noxDateFormats = new java.util.HashMap<>();
 
     public static String formatShortNumber(int number, int[] rounded) {
         StringBuilder K = new StringBuilder();

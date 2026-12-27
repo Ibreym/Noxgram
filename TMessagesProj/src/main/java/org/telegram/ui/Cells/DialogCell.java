@@ -4232,6 +4232,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 final TextPaint timeTextPaint = getTimeTextPaint();
                 if (getIsPinned()) {
                     canvas.translate(dp(20), 0);
+                }
+                // Noxgram: as on iOS the time stays plain, the pin is drawn below it on the right
+                if (false) {
 
                     final float y = timeLayout.getHeight() / 2f - dp(17 / 2f);
                     final float l = -dp(20);
@@ -4705,6 +4708,12 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     openButtonText.draw(canvas, openButtonRect.left + dp(13), openButtonRect.centerY(), Theme.getColor(Theme.key_featuredStickers_buttonText, resourcesProvider), 1.0f);
                 }
                 canvas.restore();
+            } else if (getIsPinned() && currentDialogFolderId == 0 && !drawReorder) {
+                // Noxgram: the iOS pin under the time, where the unread count would be
+                Theme.dialogs_pinnedDrawable.setAlpha((int) ((1.0f - reorderIconProgress) * 255));
+                setDrawableBounds(Theme.dialogs_pinnedDrawable, pinLeft, pinTop);
+                Theme.dialogs_pinnedDrawable.draw(canvas);
+                Theme.dialogs_pinnedDrawable.setAlpha(255);
             }
 
             if (drawGramTransfer) {
