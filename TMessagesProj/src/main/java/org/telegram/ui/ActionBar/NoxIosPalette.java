@@ -121,6 +121,32 @@ public final class NoxIosPalette {
         putAll(0xFFB6B6BB, 0xFF5E5E62, Theme.key_avatar_backgroundArchived, Theme.key_avatar_backgroundArchivedHidden);
         put(Theme.key_text_RedBold, 0xFFFF3B30, 0xFFFF453A);
 
+        // the chat list in iOS system colors: secondary text grey, media and service lines grey (not the accent),
+        // the sender in a group in the label color, a draft in red, muted counts a soft grey
+        final int secondaryL = 0xFF8E8E93, secondaryD = 0xFF8D8D93;
+        putAll(secondaryL, secondaryD,
+            Theme.key_chats_date,
+            Theme.key_chats_message,
+            Theme.key_chats_message_threeLines,
+            Theme.key_chats_attachMessage,
+            Theme.key_chats_actionMessage,
+            Theme.key_chats_messageArchived,
+            Theme.key_chats_muteIcon,
+            Theme.key_windowBackgroundWhiteGrayText,
+            Theme.key_windowBackgroundWhiteGrayText2
+        );
+        putAll(0xFF000000, 0xFFFFFFFF,
+            Theme.key_chats_name,
+            Theme.key_chats_nameArchived,
+            Theme.key_chats_nameMessage,
+            Theme.key_chats_nameMessage_threeLines,
+            Theme.key_windowBackgroundWhiteBlackText
+        );
+        put(Theme.key_chats_draft, 0xFFFF3B30, 0xFFFF453A);
+        put(Theme.key_chats_onlineCircle, 0xFF34C759, 0xFF30D158); // the green online dot of iOS
+        put(Theme.key_chats_unreadCounterMuted, 0xFFB9B9BE, 0xFF5B5B5F);
+        putAll(accentL, accentD, Theme.key_chats_sentCheck, Theme.key_chats_sentReadCheck);
+
         // accent
         putAll(accentL, accentD,
             Theme.key_featuredStickers_addButton,
